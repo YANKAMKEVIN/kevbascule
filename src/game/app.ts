@@ -1,0 +1,298 @@
+import { AudioEngine } from '../audio/audio';
+import { decodeInputs } from '../bot/replay';
+import type { WorldId } from '../core/types';
+import { ROOMS, roomById } from '../data/levels';
+import type { Room } from '../data/room';
+import { REPLAYS } from '../data/replays';
+import { worldById } from '../data/worlds';
+import { InputHub } from '../input/input';
+import { isRoomUnlocked, recordResult } from '../meta/progress';
+import { loadImage } from '../render/assets';
+import { Renderer } from '../render/renderer';
+import { defaultSave, loadSave, writeSave } from '../save/save';
+import type { KeyValueStore } from '../save/save';
+import type { SaveData, Settings } from '../save/schema';
+import { clear, h } from '../ui/dom';
+import { Hud } from '../ui/hud';
+import { roomsScreen, titleScreen, worldsScreen } from '../ui/menus';
+import type { MenuActions } from '../ui/menus';
+import { endingOverlay, introOverlay, optionsOverlay, pauseOverlay, resultOverlay } from '../ui/overlays';
+import { Session } from './session';
+import type { SessionResult } from './session';
+
+const isTouch = (): boolean => typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
+/** Application : navigation entre écrans, salle en cours, sauvegarde, audio. */
+export class App {
+  readonly save: SaveData;
+  readonly audio = new AudioEngine();
+  readonly input = new InputHub();
+  private renderer: Renderer;
+  private session: Session | null = null;
+  private hud: Hud;
+  private ui: HTMLElement;
+  private overlay: HTMLElement | null = null;
+  private last = 0;
+  private touch = isTouch();
+  /** Nom de l'écran affiché (lu par les tests de bout en bout). */
+  screen = 'titre';
+  turbo = 1;
+
+  constructor(private root: HTMLElement, private store: KeyValueStore) {
+    this.save = loadSave(store).data;
+    const canvas = h('canvas.game');
+    this.ui = h('div.ui');
+    this.hud = new Hud(() => this.pause(), (m, d) => this.input.setTouch(m, d));
+    root.append(canvas, this.hud.el, this.ui);
+    this.renderer = new Renderer(canvas);
+    this.input.attach(window);
+    this.input.onPause = () => (this.overlay ? this.closeOverlayIfPause() : this.pause());
+    this.input.onRestart = () => this.session && !this.overlay && this.session.restart();
+    this.applySettings(this.save.settings);
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('pointerdown', () => this.audio.unlock(), { passive: true });
+    window.addEventListener('keydown', () => this.audio.unlock());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.audio.suspend();
+        if (this.session && !this.overlay) this.pause();
+      } else this.audio.resume();
+    });
+    this.resize();
+    for (const n of ['titre.webp', 'tic.png', 'monde1.webp']) void loadImage(n);
+    this.showTitle();
+    requestAnimationFrame((t) => this.loop(t));
+  }
+
+  private resize(): void {
+    const L = this.renderer.resize(window.innerWidth, window.innerHeight, this.touch);
+    this.root.style.setProperty('--room-x', `${L.x}px`);
+    this.root.style.setProperty('--room-y', `${L.y}px`);
+    this.root.style.setProperty('--room-w', `${L.w}px`);
+    this.root.style.setProperty('--room-h', `${L.h}px`);
+    this.root.classList.toggle('portrait', L.portrait);
+    this.root.classList.toggle('touch', this.touch);
+  }
+
+  private loop(t: number): void {
+    const dt = this.last ? t - this.last : 16.7;
+    this.last = t;
+    if (this.session) {
+      this.session.turbo = this.turbo;
+      this.session.frame(dt);
+      this.hud.update(this.session.s);
+    }
+    requestAnimationFrame((n) => this.loop(n));
+  }
+
+  private persist(): void {
+    writeSave(this.store, this.save);
+  }
+
+  applySettings(s: Settings): void {
+    this.save.settings = s;
+    this.audio.setVolumes(s.sfx, s.music);
+    this.renderer.shakeEnabled = s.shake;
+    if (this.session) this.session.speed = s.speed;
+  }
+
+  private menuActions(): MenuActions {
+    return {
+      play: (r) => this.play(r),
+      worlds: () => this.showWorlds(),
+      rooms: (w) => this.showRooms(w),
+      options: () => this.showOptions(),
+      title: () => this.showTitle(),
+      sound: (n) => this.audio.ui(n),
+    };
+  }
+
+  private setScreen(name: string, el: HTMLElement | null): void {
+    this.screen = name;
+    clear(this.ui);
+    this.overlay = null;
+    if (el) this.ui.append(el);
+  }
+
+  showTitle(): void {
+    this.endSession();
+    this.audio.setTheme('menu');
+    this.setScreen('titre', titleScreen(this.save, this.menuActions()));
+  }
+
+  showWorlds(): void {
+    this.endSession();
+    this.audio.setTheme('menu');
+    this.setScreen('mondes', worldsScreen(this.save, this.menuActions()));
+  }
+
+  showRooms(world: WorldId): void {
+    this.endSession();
+    this.audio.setTheme(world);
+    void loadImage(`${worldById(world).art}.webp`);
+    this.setScreen('salles', roomsScreen(this.save, world, this.menuActions()));
+  }
+
+  private endSession(): void {
+    this.session = null;
+    this.hud.el.classList.remove('on');
+    this.input.stopScript();
+  }
+
+  private showOverlay(name: string, el: HTMLElement): void {
+    this.screen = name;
+    if (this.overlay) this.overlay.remove();
+    this.overlay = el;
+    this.ui.append(el);
+  }
+
+  private closeOverlay(): void {
+    this.overlay?.remove();
+    this.overlay = null;
+    if (this.session) {
+      this.session.paused = false;
+      this.screen = 'jeu';
+    }
+  }
+
+  private closeOverlayIfPause(): void {
+    if (this.screen === 'pause') this.closeOverlay();
+  }
+
+  play(room: Room): void {
+    if (!isRoomUnlocked(this.save, room)) return;
+    const world = worldById(room.world);
+    this.setScreen('jeu', null);
+    this.audio.setTheme(room.world);
+    this.input.reset();
+    this.session = new Session(room, world, this.renderer, this.audio, this.input, {
+      onFinish: (r) => this.finish(room, r),
+      haptic: (ms) => this.save.settings.haptics && navigator.vibrate?.(ms),
+    });
+    this.session.speed = this.save.settings.speed;
+    this.hud.setRoom(room, this.save.settings.timer);
+    this.hud.el.classList.add('on');
+    this.hud.showControls(this.touch);
+    if (!this.save.introsSeen.includes(room.world) && room.index === 0) {
+      this.session.paused = true;
+      this.save.introsSeen.push(room.world);
+      this.persist();
+      this.showOverlay('intro', introOverlay(world, () => this.closeOverlay()));
+    }
+  }
+
+  pause(): void {
+    if (!this.session || this.overlay) return;
+    const s = this.session;
+    s.paused = true;
+    this.audio.ui('click');
+    this.showOverlay(
+      'pause',
+      pauseOverlay(s.room, {
+        resume: () => this.closeOverlay(),
+        restart: () => {
+          s.restart();
+          this.closeOverlay();
+        },
+        ghost: () => {
+          s.toggleGhost();
+          this.closeOverlay();
+        },
+        ghostOn: s.ghost !== null,
+        options: () => this.showOptions(),
+        quit: () => this.showRooms(s.room.world),
+      }),
+    );
+  }
+
+  private finish(room: Room, r: SessionResult): void {
+    const out = recordResult(this.save, room, r);
+    this.save.stats.deaths += r.deaths;
+    this.save.stats.jumps += r.jumps;
+    this.save.stats.swaps += r.swaps;
+    this.save.stats.frames += r.frames;
+    this.persist();
+    if (out.newMedal) this.audio.ui('medal');
+    if (out.unlockedWorld || out.unlockedHidden) this.audio.ui('unlock');
+    const next = this.nextAfter(room);
+    const showResult = (): void =>
+      this.showOverlay(
+        'resultat',
+        resultOverlay(room, r, out, this.save, {
+          hasNext: next !== null,
+          next: () => next && this.play(next),
+          retry: () => this.play(room),
+          rooms: () => this.showRooms(room.world),
+        }),
+      );
+    if (room.world === 8 && room.index === 9 && !this.save.endingSeen) {
+      this.save.endingSeen = true;
+      this.persist();
+      this.showOverlay('fin', endingOverlay(this.save, showResult));
+    } else showResult();
+  }
+
+  private nextAfter(room: Room): Room | null {
+    const i = ROOMS.indexOf(room);
+    for (let k = i + 1; k < ROOMS.length; k++) {
+      const r = ROOMS[k] as Room;
+      if (isRoomUnlocked(this.save, r)) return r;
+    }
+    return null;
+  }
+
+  showOptions(): void {
+    const back = this.screen;
+    this.showOverlay(
+      'options',
+      optionsOverlay(this.save.settings, {
+        change: (s) => {
+          this.applySettings(s);
+          this.persist();
+        },
+        reset: () => {
+          Object.assign(this.save, defaultSave());
+          this.persist();
+          this.showTitle();
+        },
+        close: () => {
+          this.persist();
+          if (this.session && (back === 'pause' || back === 'jeu')) {
+            this.overlay?.remove();
+            this.overlay = null;
+            this.pause();
+          } else if (back === 'titre') this.showTitle();
+          else this.closeOverlay();
+        },
+      }),
+    );
+  }
+
+  /** Accès pour les tests de bout en bout : le bot rejoue sa solution dans le vrai jeu. */
+  debug(): Record<string, unknown> {
+    return {
+      screen: () => this.screen,
+      state: () => this.session?.s ?? null,
+      room: () => this.session?.room.id ?? null,
+      autoplay: (withGear: boolean) => {
+        const s = this.session;
+        if (!s) return false;
+        const r = REPLAYS[s.room.id];
+        const text = r ? (withGear && r.gear ? r.gear : r.base) : null;
+        if (!text) return false;
+        s.restart();
+        this.input.play(decodeInputs(text));
+        return true;
+      },
+      turbo: (n: number) => (this.turbo = n),
+      goto: (id: string) => {
+        const r = roomById(id);
+        if (!isRoomUnlocked(this.save, r)) return false;
+        this.play(r);
+        return true;
+      },
+      save: () => this.save,
+      roomById,
+    };
+  }
+}

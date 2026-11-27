@@ -1,0 +1,11 @@
+{
+  "name": "Bascule",
+  "short_name": "Bascule",
+  "description": "Plateformer de précision : escalade l'Horloge-Monde en basculant entre l'Ambre et l'Azur.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#10142a",
+  "theme_color": "#10142a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "assets/tic.png", "sizes": "96x96", "type": "image/png" }]
+}

@@ -1,0 +1,123 @@
+import { IN_DOWN, IN_JUMP, IN_LEFT, IN_RIGHT, IN_SWAP } from '../core/types';
+import type { InputMask } from '../core/types';
+
+const KEYS: Record<string, InputMask> = {
+  ArrowLeft: IN_LEFT,
+  KeyA: IN_LEFT,
+  KeyQ: IN_LEFT,
+  ArrowRight: IN_RIGHT,
+  KeyD: IN_RIGHT,
+  ArrowDown: IN_DOWN,
+  KeyS: IN_DOWN,
+  Space: IN_JUMP,
+  ArrowUp: IN_JUMP,
+  KeyW: IN_JUMP,
+  KeyZ: IN_JUMP,
+  KeyC: IN_JUMP,
+  KeyK: IN_JUMP,
+  ShiftLeft: IN_SWAP,
+  ShiftRight: IN_SWAP,
+  KeyX: IN_SWAP,
+  KeyJ: IN_SWAP,
+  KeyE: IN_SWAP,
+};
+
+/**
+ * Réunit clavier, manette et boutons tactiles en un masque d'entrée par image.
+ * Les appuis très brefs (plus courts qu'une image) sont mémorisés pour ne jamais être perdus.
+ */
+export class InputHub {
+  private keys = new Set<string>();
+  private touch = 0;
+  private latched = 0;
+  /** Entrées injectées (démonstration / tests) : remplacent le joueur tant qu'elles existent. */
+  private script: InputMask[] | null = null;
+  private scriptPos = 0;
+  onPause: (() => void) | null = null;
+  onRestart: (() => void) | null = null;
+
+  attach(target: Window): void {
+    target.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        this.onPause?.();
+        return;
+      }
+      if (e.code === 'KeyR' && !e.repeat) {
+        this.onRestart?.();
+        return;
+      }
+      const m = KEYS[e.code];
+      if (m === undefined) return;
+      e.preventDefault();
+      this.keys.add(e.code);
+      this.latched |= m;
+    });
+    target.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+    });
+    target.addEventListener('blur', () => {
+      this.keys.clear();
+      this.touch = 0;
+    });
+  }
+
+  setTouch(mask: InputMask, down: boolean): void {
+    if (down) {
+      this.touch |= mask;
+      this.latched |= mask;
+    } else this.touch &= ~mask;
+  }
+
+  private gamepad(): InputMask {
+    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+    let m = 0;
+    for (const p of pads) {
+      if (!p) continue;
+      const ax = p.axes[0] ?? 0;
+      const ay = p.axes[1] ?? 0;
+      if (ax < -0.4 || p.buttons[14]?.pressed) m |= IN_LEFT;
+      if (ax > 0.4 || p.buttons[15]?.pressed) m |= IN_RIGHT;
+      if (ay > 0.6 || p.buttons[13]?.pressed) m |= IN_DOWN;
+      if (p.buttons[0]?.pressed) m |= IN_JUMP;
+      if (p.buttons[2]?.pressed || p.buttons[1]?.pressed || p.buttons[5]?.pressed || p.buttons[7]?.pressed) m |= IN_SWAP;
+      if (p.buttons[9]?.pressed) this.onPause?.();
+    }
+    return m;
+  }
+
+  /** Masque de l'image en cours (à appeler une fois par pas de simulation). */
+  sample(): InputMask {
+    if (this.script) {
+      const m = this.script[this.scriptPos++];
+      if (m === undefined) {
+        this.script = null;
+        return 0;
+      }
+      return m;
+    }
+    let m = this.latched | this.touch | this.gamepad();
+    for (const k of this.keys) m |= KEYS[k] ?? 0;
+    this.latched = 0;
+    return m;
+  }
+
+  /** Joue une suite d'entrées enregistrée à la place du joueur. */
+  play(script: InputMask[]): void {
+    this.script = script;
+    this.scriptPos = 0;
+  }
+
+  get scripted(): boolean {
+    return this.script !== null;
+  }
+
+  stopScript(): void {
+    this.script = null;
+  }
+
+  reset(): void {
+    this.keys.clear();
+    this.touch = 0;
+    this.latched = 0;
+  }
+}
