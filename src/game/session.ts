@@ -37,6 +37,7 @@ export class Session {
   private ghostPos = 0;
   private acc = 0;
   private outro = 0;
+  private wonAt = 0;
   private finished = false;
   paused = false;
   /** Vitesse du jeu (mode Aide < 1). */
@@ -114,10 +115,12 @@ export class Session {
     }
     this.renderer.tick(s);
     if (s.won && !this.finished) {
+      // Chrono figé à l'image où Tic touche la sortie (celle qu'affiche le HUD), outro exclue.
+      if (this.outro === 0) this.wonAt = s.total;
       this.outro++;
       if (this.outro >= OUTRO) {
         this.finished = true;
-        this.hooks.onFinish({ frames: s.total - this.outro, deaths: s.deaths, gear: s.gear, assisted: this.assisted, jumps: this.jumps, swaps: this.swaps });
+        this.hooks.onFinish({ frames: this.wonAt, deaths: s.deaths, gear: s.gear, assisted: this.assisted, jumps: this.jumps, swaps: this.swaps });
       }
     }
   }
@@ -127,8 +130,9 @@ export class Session {
     if (!this.paused && !this.finished) {
       this.acc += Math.min(dtMs, 100) * this.speed;
       let steps = 0;
-      while (this.acc >= STEP_MS && steps < 6) {
-        for (let k = 0; k < this.turbo && !this.finished; k++) this.stepOnce();
+      // La pause peut tomber au milieu d'une image (manette) : on s'arrête aussitôt.
+      while (this.acc >= STEP_MS && steps < 6 && !this.paused) {
+        for (let k = 0; k < this.turbo && !this.finished && !this.paused; k++) this.stepOnce();
         this.acc -= STEP_MS;
         steps++;
       }
