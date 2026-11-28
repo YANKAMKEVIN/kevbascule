@@ -33,6 +33,7 @@ export class InputHub {
   /** Entrées injectées (démonstration / tests) : remplacent le joueur tant qu'elles existent. */
   private script: InputMask[] | null = null;
   private scriptPos = 0;
+  private startHeld = false;
   onPause: (() => void) | null = null;
   onRestart: (() => void) | null = null;
 
@@ -61,15 +62,30 @@ export class InputHub {
     });
   }
 
-  setTouch(mask: InputMask, down: boolean): void {
-    if (down) {
-      this.touch |= mask;
-      this.latched |= mask;
-    } else this.touch &= ~mask;
+  /** Masque des boutons tactiles tenus (union de tous les doigts). Un appui bref est mémorisé. */
+  setTouch(mask: InputMask): void {
+    this.latched |= mask & ~this.touch;
+    this.touch = mask;
+  }
+
+  private pads(): readonly (Gamepad | null)[] {
+    return typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+  }
+
+  /**
+   * Bouton Start de la manette : à appeler à chaque image affichée, même en pause (la simulation,
+   * elle, ne lit plus les entrées quand le jeu est en pause). Ne réagit qu'à l'appui, pas au maintien :
+   * tenir Start ne fait plus clignoter la pause.
+   */
+  pollStart(): void {
+    let held = false;
+    for (const p of this.pads()) if (p?.buttons[9]?.pressed) held = true;
+    if (held && !this.startHeld) this.onPause?.();
+    this.startHeld = held;
   }
 
   private gamepad(): InputMask {
-    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+    const pads = this.pads();
     let m = 0;
     for (const p of pads) {
       if (!p) continue;
@@ -80,7 +96,6 @@ export class InputHub {
       if (ay > 0.6 || p.buttons[13]?.pressed) m |= IN_DOWN;
       if (p.buttons[0]?.pressed) m |= IN_JUMP;
       if (p.buttons[2]?.pressed || p.buttons[1]?.pressed || p.buttons[5]?.pressed || p.buttons[7]?.pressed) m |= IN_SWAP;
-      if (p.buttons[9]?.pressed) this.onPause?.();
     }
     return m;
   }

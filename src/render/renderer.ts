@@ -14,6 +14,9 @@ import type { TileLayers } from './tiles';
 import { computeLayout } from './view';
 import type { Layout } from './view';
 
+const TINT_AMBER = hexA(AMBER, 0.05);
+const TINT_AZURE = hexA(AZURE, 0.05);
+
 export interface DrawInput {
   s: SimState;
   ghost: SimState | null;
@@ -44,6 +47,8 @@ export class Renderer {
   private rings: Ring[] = [];
   private blend = 0;
   private springs = new Map<number, number>();
+  /** Couleur des poussières d'ambiance, calculée une fois par salle. */
+  private moteColor = hexA(AMBER, 0.35);
   shakeEnabled = true;
   quality: 'haute' | 'eco' = 'haute';
 
@@ -66,6 +71,7 @@ export class Renderer {
   setRoom(room: Room, world: WorldDef, phase: number): void {
     this.room = room;
     this.world = world;
+    this.moteColor = hexA(world.palette.accent, 0.35);
     this.layers = null;
     this.fx.clear();
     this.rings = [];
@@ -167,8 +173,10 @@ export class Renderer {
     this.shakeAmt *= 0.86;
     this.flash *= 0.88;
     this.blend += (s.phase - this.blend) * 0.3;
-    for (const r of this.rings) r.t++;
-    this.rings = this.rings.filter((r) => r.t < 30);
+    // Compactage sur place (aucun tableau alloué par image).
+    let n = 0;
+    for (const r of this.rings) if (++r.t < 30) this.rings[n++] = r;
+    this.rings.length = n;
     for (const [k, v] of this.springs) {
       if (v < 0.02) this.springs.delete(k);
       else this.springs.set(k, v * 0.82);
@@ -180,7 +188,7 @@ export class Renderer {
           this.fx.spawn(PKind.Streak, (z.x + Math.random() * z.w) * TILE, (z.y + Math.random() * z.h) * TILE, z.fx * 3 + (z.fy !== 0 ? 0 : 0.2), z.fy * 9, 26, 1, 'rgba(160,255,240,0.55)');
         }
       }
-      if (Math.random() < 0.15) this.fx.spawn(PKind.Dust, Math.random() * ROOM_W, ROOM_H + 2, (Math.random() - 0.5) * 0.1, -0.15 - Math.random() * 0.2, 400, 0.7, hexA(this.world?.palette.accent ?? AMBER, 0.35));
+      if (Math.random() < 0.15) this.fx.spawn(PKind.Dust, Math.random() * ROOM_W, ROOM_H + 2, (Math.random() - 0.5) * 0.1, -0.15 - Math.random() * 0.2, 400, 0.7, this.moteColor);
     }
     if (s.player.wallSlide !== 0 && s.dead === 0 && this.time % 3 === 0) {
       const p = s.player;
@@ -227,7 +235,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(L.x + sx, L.y + sy);
     // Teinte de phase sur la salle.
-    ctx.fillStyle = hexA(this.blend < 0.5 ? AMBER : AZURE, 0.05);
+    ctx.fillStyle = this.blend < 0.5 ? TINT_AMBER : TINT_AZURE;
     ctx.fillRect(0, 0, L.w, L.h);
     const layers = this.ensureLayers();
     if (layers) {

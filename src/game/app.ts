@@ -8,6 +8,7 @@ import { worldById } from '../data/worlds';
 import { InputHub } from '../input/input';
 import { isRoomUnlocked, recordResult } from '../meta/progress';
 import { loadImage } from '../render/assets';
+import { FrameBudget } from '../render/budget';
 import { Renderer } from '../render/renderer';
 import { defaultSave, loadSave, writeSave } from '../save/save';
 import type { KeyValueStore } from '../save/save';
@@ -34,6 +35,7 @@ export class App {
   private overlay: HTMLElement | null = null;
   private last = 0;
   private touch = isTouch();
+  private budget = new FrameBudget();
   /** Nom de l'écran affiché (lu par les tests de bout en bout). */
   screen = 'titre';
   turbo = 1;
@@ -42,7 +44,7 @@ export class App {
     this.save = loadSave(store).data;
     const canvas = h('canvas.game');
     this.ui = h('div.ui');
-    this.hud = new Hud(() => this.pause(), (m, d) => this.input.setTouch(m, d));
+    this.hud = new Hud(() => this.pause(), (m) => this.input.setTouch(m));
     root.append(canvas, this.hud.el, this.ui);
     this.renderer = new Renderer(canvas);
     this.input.attach(window);
@@ -55,13 +57,14 @@ export class App {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.audio.suspend();
+        this.hud.touch.clear();
         if (this.session && !this.overlay) this.pause();
       } else this.audio.resume();
     });
     this.resize();
     for (const n of ['titre.webp', 'tic.png', 'monde1.webp']) void loadImage(n);
     this.showTitle();
-    requestAnimationFrame((t) => this.loop(t));
+    requestAnimationFrame(this.tick);
   }
 
   private resize(): void {
@@ -74,15 +77,23 @@ export class App {
     this.root.classList.toggle('touch', this.touch);
   }
 
+  /** Rappel de requestAnimationFrame créé une seule fois (aucune fermeture allouée par image). */
+  private readonly tick = (t: number): void => this.loop(t);
+
   private loop(t: number): void {
     const dt = this.last ? t - this.last : 16.7;
     this.last = t;
+    this.input.pollStart();
     if (this.session) {
+      if (!this.session.paused && this.budget.sample(dt)) {
+        this.renderer.quality = 'eco';
+        this.resize();
+      }
       this.session.turbo = this.turbo;
       this.session.frame(dt);
       this.hud.update(this.session.s);
     }
-    requestAnimationFrame((n) => this.loop(n));
+    requestAnimationFrame(this.tick);
   }
 
   private persist(): void {
@@ -292,6 +303,7 @@ export class App {
         return true;
       },
       save: () => this.save,
+      quality: () => this.renderer.quality,
       roomById,
     };
   }

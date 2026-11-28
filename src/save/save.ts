@@ -12,6 +12,8 @@ export interface KeyValueStore {
 
 export const SAVE_KEY = 'kevbascule.save';
 export const BACKUP_KEY = 'kevbascule.save.bak';
+/** Sauvegarde écrite par une version plus récente du jeu, mise de côté plutôt qu'écrasée. */
+export const FUTURE_KEY = 'kevbascule.save.future';
 
 interface Envelope {
   sum: string;
@@ -134,13 +136,46 @@ export function loadSave(store: KeyValueStore): LoadResult {
   return { data: defaultSave(), source: 'neuve' };
 }
 
-/** Écrit la sauvegarde ; l'ancienne version valide devient la copie de secours. */
-export function writeSave(store: KeyValueStore, data: SaveData): boolean {
+/** Version d'une enveloppe intacte (somme de contrôle juste), ou null. */
+function envelopeVersion(text: string): number | null {
   try {
-    data.writes++;
-    const previous = safeGet(store, SAVE_KEY);
-    if (previous && decode(previous)) store.setItem(BACKUP_KEY, previous);
-    store.setItem(SAVE_KEY, encode(data));
+    const env = JSON.parse(text) as Envelope;
+    if (typeof env.data !== 'string' || fnv1a(env.data) !== env.sum) return null;
+    const raw = JSON.parse(env.data) as { version?: unknown };
+    return raw && typeof raw.version === 'number' ? raw.version : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Écrit la sauvegarde ; l'ancienne version valide devient la copie de secours.
+ * - Une sauvegarde venue d'une version plus récente du jeu (retour arrière après une mise à jour)
+ *   est mise de côté sous FUTURE_KEY avant d'être remplacée, pour ne jamais perdre la progression.
+ * - Si le stockage est plein, on renonce à la copie de secours pour que la principale passe.
+ */
+export function writeSave(store: KeyValueStore, data: SaveData): boolean {
+  data.writes++;
+  const text = encode(data);
+  const previous = safeGet(store, SAVE_KEY);
+  if (previous) {
+    const v = envelopeVersion(previous);
+    if (v !== null && v > SAVE_VERSION && safeGet(store, FUTURE_KEY) === null && !trySet(store, FUTURE_KEY, previous)) return false;
+    if (decode(previous)) trySet(store, BACKUP_KEY, previous);
+  }
+  if (trySet(store, SAVE_KEY, text)) return true;
+  // Stockage plein : la copie de secours libère la place nécessaire à la principale.
+  try {
+    store.removeItem(BACKUP_KEY);
+  } catch {
+    return false;
+  }
+  return trySet(store, SAVE_KEY, text);
+}
+
+function trySet(store: KeyValueStore, key: string, value: string): boolean {
+  try {
+    store.setItem(key, value);
     return true;
   } catch {
     return false;
