@@ -29,7 +29,7 @@ export function pauseOverlay(room: Room, a: PauseActions): HTMLElement {
     h(
       'div.menu',
       {},
-      h('button.btn.primary', { 'data-testid': 'reprendre', onclick: a.resume }, 'Reprendre'),
+      h('button.btn.primary', { 'data-testid': 'reprendre', 'data-nav-back': true, onclick: a.resume }, 'Reprendre'),
       h('button.btn', { onclick: a.restart }, 'Recommencer la salle'),
       h('button.btn', { 'data-testid': 'demo', onclick: a.ghost }, icon('ghost'), a.ghostOn ? ' Cacher la démonstration' : ' Voir la démonstration'),
       h('button.btn', { onclick: a.options }, 'Options'),
@@ -69,7 +69,7 @@ export function resultOverlay(room: Room, r: SessionResult, out: RecordOutcome, 
       'div.menu.row',
       {},
       h('button.btn', { 'data-testid': 'rejouer', onclick: a.retry }, 'Rejouer'),
-      h('button.btn', { 'data-testid': 'salles', onclick: a.rooms }, 'Salles'),
+      h('button.btn', { 'data-testid': 'salles', 'data-nav-back': true, onclick: a.rooms }, 'Salles'),
       a.hasNext ? h('button.btn.primary', { 'data-testid': 'suivante', onclick: a.next }, 'Suivante') : null,
     ),
   );
@@ -78,7 +78,7 @@ export function resultOverlay(room: Room, r: SessionResult, out: RecordOutcome, 
 export function introOverlay(world: WorldDef, onGo: () => void): HTMLElement {
   const el = h(
     'div.overlay.intro',
-    { 'data-testid': 'intro', style: `--art:url(${assetUrl(`${world.art}.webp`)});--accent:${world.palette.accent}`, onclick: onGo },
+    { 'data-testid': 'intro', role: 'button', tabindex: '0', 'data-nav-back': true, 'data-nav-default': true, style: `--art:url(${assetUrl(`${world.art}.webp`)});--accent:${world.palette.accent}`, onclick: onGo },
     h('div.intro-card', {}, h('p.intro-num', {}, `Monde ${world.id}`), h('h2', {}, world.name), h('p', {}, world.intro), h('p.intro-mech', {}, world.mechanic), h('p.tap', {}, 'Touche pour commencer')),
   );
   return el;
@@ -96,7 +96,7 @@ export function endingOverlay(save: SaveData, onClose: () => void): HTMLElement 
       h('p', {}, 'Le Grand Cadran tourne à nouveau. Tout en haut, sur l’aiguille des minutes, un petit oiseau de laiton regarde le jour se lever.'),
       h('p.sub', {}, `${t.rooms}/${t.roomsTotal} salles · ${t.gears}/${t.gearsTotal} rouages d'or · ${t.medals} chronos d'or · ${save.stats.deaths} chutes`),
       h('p', {}, t.gears < t.gearsTotal ? "Il reste des rouages d'or à rapporter… et des Faces cachées à découvrir." : 'Tout est rapporté. Bravo, horloger.'),
-      h('button.btn.primary', { 'data-testid': 'fin-continuer', onclick: onClose }, 'Continuer'),
+      h('button.btn.primary', { 'data-testid': 'fin-continuer', 'data-nav-back': true, onclick: onClose }, 'Continuer'),
     ),
   );
 }
@@ -154,6 +154,6 @@ export function optionsOverlay(settings: Settings, a: OptionActions): HTMLElemen
     toggle('Tremblements', 'shake'),
     toggle('Vibrations', 'haptics'),
     toggle('Chrono à l’écran', 'timer'),
-    h('div.menu', {}, h('button.btn.primary', { 'data-testid': 'fermer', onclick: a.close }, 'Fermer'), reset),
+    h('div.menu', {}, h('button.btn.primary', { 'data-testid': 'fermer', 'data-nav-back': true, onclick: a.close }, 'Fermer'), reset),
   );
 }

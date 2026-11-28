@@ -34,6 +34,10 @@ export class InputHub {
   private script: InputMask[] | null = null;
   private scriptPos = 0;
   private startHeld = false;
+  /** Vrai après une validation de menu à la manette : la manette est ignorée jusqu'au relâchement. */
+  private padHeld = false;
+  /** Vrai quand un menu est à l'écran : les touches de jeu laissent alors le clavier aux boutons. */
+  menuActive: () => boolean = () => false;
   onPause: (() => void) | null = null;
   onRestart: (() => void) | null = null;
 
@@ -48,7 +52,7 @@ export class InputHub {
         return;
       }
       const m = KEYS[e.code];
-      if (m === undefined) return;
+      if (m === undefined || this.menuActive()) return;
       e.preventDefault();
       this.keys.add(e.code);
       this.latched |= m;
@@ -68,7 +72,7 @@ export class InputHub {
     this.touch = mask;
   }
 
-  private pads(): readonly (Gamepad | null)[] {
+  pads(): readonly (Gamepad | null)[] {
     return typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
   }
 
@@ -84,11 +88,21 @@ export class InputHub {
     this.startHeld = held;
   }
 
+  /**
+   * Ignore la manette jusqu'à ce que tout soit relâché : le A qui valide « Reprendre » ou
+   * « Suivante » ne doit pas devenir un saut dans la salle qui s'ouvre.
+   */
+  holdPad(): void {
+    this.padHeld = true;
+  }
+
   private gamepad(): InputMask {
     const pads = this.pads();
     let m = 0;
+    let any = false;
     for (const p of pads) {
       if (!p) continue;
+      for (const b of p.buttons) if (b.pressed) any = true;
       const ax = p.axes[0] ?? 0;
       const ay = p.axes[1] ?? 0;
       if (ax < -0.4 || p.buttons[14]?.pressed) m |= IN_LEFT;
@@ -96,6 +110,10 @@ export class InputHub {
       if (ay > 0.6 || p.buttons[13]?.pressed) m |= IN_DOWN;
       if (p.buttons[0]?.pressed) m |= IN_JUMP;
       if (p.buttons[2]?.pressed || p.buttons[1]?.pressed || p.buttons[5]?.pressed || p.buttons[7]?.pressed) m |= IN_SWAP;
+    }
+    if (this.padHeld) {
+      if (any || m) return 0;
+      this.padHeld = false;
     }
     return m;
   }

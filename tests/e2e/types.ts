@@ -15,3 +15,15 @@ export const dbg = <T>(page: Page, fn: (b: BasculeDebug) => T): Promise<T> =>
   page.evaluate(`(${fn.toString()})(window.__bascule)`) as Promise<T>;
 
 export const screen = (page: Page): Promise<string> => dbg(page, (b) => b.screen());
+
+/** Attend n images affichées (requestAnimationFrame) : une attente en images, pas en millisecondes. */
+export const frames = (page: Page, n: number): Promise<void> =>
+  page.evaluate(
+    (count) =>
+      new Promise<void>((done) => {
+        let left = count;
+        const step = (): void => (--left <= 0 ? done() : void requestAnimationFrame(step));
+        requestAnimationFrame(step);
+      }),
+    n,
+  );

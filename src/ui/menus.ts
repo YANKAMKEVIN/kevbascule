@@ -66,6 +66,8 @@ export function titleScreen(save: SaveData, a: MenuActions): HTMLElement {
 }
 
 export function worldsScreen(save: SaveData, a: MenuActions): HTMLElement {
+  // Curseur de la manette : sur le dernier monde ouvert.
+  const current = WORLDS.filter((w) => isWorldUnlocked(save, w.id)).pop()?.id;
   const cards = WORLDS.map((w) => {
     const open = isWorldUnlocked(save, w.id);
     const rooms = roomsOfWorld(w.id).filter((r) => !r.hidden);
@@ -75,6 +77,7 @@ export function worldsScreen(save: SaveData, a: MenuActions): HTMLElement {
       'button.world-card',
       {
         'data-testid': `monde-${w.id}`,
+        'data-nav-default': w.id === current,
         'aria-disabled': String(!open),
         class: `world-card${open ? '' : ' locked'}`,
         style: `--art:url(${assetUrl(`${w.art}-mini.webp`)});--accent:${w.palette.accent}`,
@@ -95,12 +98,12 @@ export function worldsScreen(save: SaveData, a: MenuActions): HTMLElement {
   return h(
     'section.screen.worlds',
     {},
-    h('header.bar', {}, h('button.btn.icon', { 'aria-label': 'Retour', onclick: () => (a.sound('back'), a.title()) }, icon('back')), h('h2', {}, "L'Horloge-Monde")),
+    h('header.bar', {}, h('button.btn.icon', { 'aria-label': 'Retour', 'data-nav-back': true, onclick: () => (a.sound('back'), a.title()) }, icon('back')), h('h2', {}, "L'Horloge-Monde")),
     h('div.world-grid', {}, ...cards),
   );
 }
 
-function roomTile(save: SaveData, r: Room, a: MenuActions): HTMLElement {
+function roomTile(save: SaveData, r: Room, a: MenuActions, current: boolean): HTMLElement {
   const open = isRoomUnlocked(save, r);
   const rec = save.rooms[r.id];
   const cleared = done(save, r.id);
@@ -108,6 +111,7 @@ function roomTile(save: SaveData, r: Room, a: MenuActions): HTMLElement {
     'button.room-tile',
     {
       'data-testid': `salle-${r.id}`,
+      'data-nav-default': current,
       'aria-disabled': String(!open),
       class: `room-tile${open ? '' : ' locked'}${cleared ? ' done' : ''}${r.hidden ? ' hidden-room' : ''}`,
       onclick: () => {
@@ -132,12 +136,14 @@ export function roomsScreen(save: SaveData, world: WorldId, a: MenuActions): HTM
   const w = WORLDS.find((x) => x.id === world) ?? WORLDS[0]!;
   const rooms = roomsOfWorld(world);
   const g = gearsInWorld(save, world);
+  // Curseur de la manette : sur la première salle ouverte pas encore terminée.
+  const current = (rooms.find((r) => isRoomUnlocked(save, r) && !done(save, r.id)) ?? rooms[0])?.id;
   return h(
     'section.screen.rooms',
     { style: `--art:url(${assetUrl(`${w.art}.webp`)});--accent:${w.palette.accent}` },
-    h('header.bar', {}, h('button.btn.icon', { 'aria-label': 'Retour', onclick: () => (a.sound('back'), a.worlds()) }, icon('back')), h('h2', {}, `${w.id}. ${w.name}`)),
+    h('header.bar', {}, h('button.btn.icon', { 'aria-label': 'Retour', 'data-nav-back': true, onclick: () => (a.sound('back'), a.worlds()) }, icon('back')), h('h2', {}, `${w.id}. ${w.name}`)),
     h('p.world-intro', {}, w.intro),
-    h('div.room-grid', {}, ...rooms.map((r) => roomTile(save, r, a))),
+    h('div.room-grid', {}, ...rooms.map((r) => roomTile(save, r, a, r.id === current))),
     h(
       'p.world-foot',
       {},
