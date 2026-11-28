@@ -15,6 +15,8 @@ import type { KeyValueStore } from '../save/save';
 import type { SaveData, Settings } from '../save/schema';
 import { clear, h } from '../ui/dom';
 import { Hud } from '../ui/hud';
+import { MenuNav } from '../ui/menunav';
+import { SaveNotice, Toast } from '../ui/notice';
 import { roomsScreen, titleScreen, worldsScreen } from '../ui/menus';
 import type { MenuActions } from '../ui/menus';
 import { endingOverlay, introOverlay, optionsOverlay, pauseOverlay, resultOverlay } from '../ui/overlays';
@@ -36,19 +38,28 @@ export class App {
   private last = 0;
   private touch = isTouch();
   private budget = new FrameBudget();
+  private notice: SaveNotice;
+  private toast = new Toast();
+  private nav: MenuNav;
   /** Nom de l'écran affiché (lu par les tests de bout en bout). */
   screen = 'titre';
   turbo = 1;
 
-  constructor(private root: HTMLElement, private store: KeyValueStore) {
-    this.save = loadSave(store).data;
+  /** `persistent` est faux quand le navigateur refuse le stockage (la partie vit alors en mémoire). */
+  constructor(private root: HTMLElement, private store: KeyValueStore, persistent = true) {
+    const loaded = loadSave(store);
+    this.save = loaded.data;
+    this.notice = new SaveNotice(persistent);
     const canvas = h('canvas.game');
     this.ui = h('div.ui');
     this.hud = new Hud(() => this.pause(), (m) => this.input.setTouch(m));
-    root.append(canvas, this.hud.el, this.ui);
+    root.append(canvas, this.hud.el, this.ui, this.toast.el);
     this.renderer = new Renderer(canvas);
     this.input.attach(window);
-    this.input.onPause = () => (this.overlay ? this.closeOverlayIfPause() : this.pause());
+    this.input.menuActive = () => this.menuActive();
+    this.input.onPause = () => this.escape();
+    this.nav = new MenuNav(() => this.overlay ?? this.ui, () => this.menuActive(), () => this.input.holdPad());
+    this.nav.attach(window);
     this.input.onRestart = () => this.session && !this.overlay && this.session.restart();
     this.applySettings(this.save.settings);
     window.addEventListener('resize', () => this.resize());
@@ -64,6 +75,8 @@ export class App {
     this.resize();
     for (const n of ['titre.webp', 'tic.png', 'monde1.webp']) void loadImage(n);
     this.showTitle();
+    const first = this.notice.start(loaded.source);
+    if (first) this.toast.show(first, 9000);
     requestAnimationFrame(this.tick);
   }
 
@@ -84,6 +97,7 @@ export class App {
     const dt = this.last ? t - this.last : 16.7;
     this.last = t;
     this.input.pollStart();
+    this.nav.poll(this.input.pads(), t);
     if (this.session) {
       if (!this.session.paused && this.budget.sample(dt)) {
         this.renderer.quality = 'eco';
@@ -97,7 +111,21 @@ export class App {
   }
 
   private persist(): void {
-    writeSave(this.store, this.save);
+    const kind = this.notice.written(writeSave(this.store, this.save));
+    if (kind) this.toast.show(kind);
+  }
+
+  /** Un menu (écran ou fenêtre) est à l'écran : la manette et les flèches y déplacent le curseur. */
+  private menuActive(): boolean {
+    return !this.session || this.overlay !== null;
+  }
+
+  /** Échap, P ou Start : pause en jeu, reprise depuis la pause, sinon « revenir » dans les menus. */
+  private escape(): void {
+    this.nav.engage();
+    if (this.session && !this.overlay) this.pause();
+    else if (this.screen === 'pause') this.closeOverlay();
+    else this.nav.back();
   }
 
   applySettings(s: Settings): void {
@@ -164,10 +192,6 @@ export class App {
       this.session.paused = false;
       this.screen = 'jeu';
     }
-  }
-
-  private closeOverlayIfPause(): void {
-    if (this.screen === 'pause') this.closeOverlay();
   }
 
   play(room: Room): void {
@@ -304,6 +328,7 @@ export class App {
       },
       save: () => this.save,
       quality: () => this.renderer.quality,
+      saveOk: () => this.notice.ok,
       roomById,
     };
   }

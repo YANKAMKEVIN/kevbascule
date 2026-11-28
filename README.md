@@ -14,6 +14,8 @@ Tic, un petit oiseau mécanique, gravit l'Horloge-Monde arrêtée pour la remett
 | Chronos | Chrono par salle, **chrono d'or** à battre, meilleur temps et nombre de chutes sauvegardés |
 | Aide | Démonstration fantôme dans chaque salle, mode Aide (vitesse 80 % / 60 %, ne compte pas pour les records) |
 | Commandes | Flèches / ZQSD / WASD, Espace ou Z pour sauter, X ou Maj pour basculer, R pour recommencer, Échap pour la pause ; boutons tactiles ; manette |
+| Menus | Au doigt, à la souris, au clavier (flèches, Entrée, Échap) ou **à la manette** (croix ou stick pour choisir, A pour valider, B pour revenir, Start pour la pause) |
+| Sauvegarde | Automatique. Si le navigateur la refuse (navigation privée, stockage plein), un message le dit, et un autre quand elle remarche |
 
 La maniabilité est celle d'un plateformer exigeant : saut à hauteur variable, temps de grâce au bord, saut mémorisé juste avant l'atterrissage, glissade et saut mural.
 
@@ -32,11 +34,11 @@ Version en ligne : GitHub Pages (publiée automatiquement à chaque push sur `ma
 |---|---|
 | `npm run typecheck` | TypeScript strict (`noUncheckedIndexedAccess`, etc.) |
 | `npm run lint` | ESLint, fichiers limités à 400 lignes (pas de fichier-dieu) |
-| `npm test` | Vitest (185 tests) : physique et cas limites (coins, temps de grâce, saut mémorisé, Bascule refusée), sauvegarde (migration, JSON corrompu, version future, stockage plein ou interdit), commandes tactiles multi-doigts et manette, boucle à pas fixe, progression, solveur, et **les 88 salles rejouées avec et sans rouage d'or**, en simulation pure et dans la vraie boucle de jeu |
-| `npm run e2e` | Playwright : parcours joueur et parcours des écrans (Pixel 7 + ordinateur), **vrais appuis tactiles** (pouce qui glisse d'un bouton à l'autre, deux doigts), stockage interdit/plein/corrompu, pause onglet caché, et **campagne complète des 88 salles dans le vrai jeu**. Port réglable : `PW_PORT=5731 npm run e2e` |
+| `npm test` | Vitest (199 tests) : physique et cas limites (coins, temps de grâce, saut mémorisé, Bascule refusée), sauvegarde (migration, JSON corrompu, version future, stockage plein ou interdit), commandes tactiles multi-doigts et manette, navigation des menus (manette, clavier), alertes de sauvegarde, boucle à pas fixe, progression, solveur, et **les 88 salles rejouées avec et sans rouage d'or**, en simulation pure et dans la vraie boucle de jeu |
+| `npm run e2e` | Playwright : parcours joueur et parcours des écrans (Pixel 7 + ordinateur), **vrais appuis tactiles** (pouce qui glisse d'un bouton à l'autre, deux doigts), stockage interdit/plein/corrompu avec alerte visible, copie de secours, menus à la manette et au clavier, pause onglet caché, et **campagne complète des 88 salles dans le vrai jeu**. Port réglable : `PW_PORT=5731 npm run e2e`. Aucune relance automatique ; `PW_CPU_LENT=4 npm run e2e` rejoue tout avec un processeur 4× plus lent |
 | `npm run verify` | Tout sauf l'e2e |
 
-La CI GitHub Actions bloque sur le typage, le lint, les tests, le build et les tests de bout en bout.
+La CI GitHub Actions bloque sur le typage, le lint, les tests, le build et les tests de bout en bout (dont une passe sur processeur ralenti ×4). Les tests de bout en bout attendent des états, jamais des durées : un test qui ne passerait qu'au second essai est un défaut à corriger, pas à relancer.
 
 ### Chaque salle est prouvée faisable
 
@@ -70,3 +72,7 @@ src/
 - **Sauvegarde** : enveloppe avec somme de contrôle, copie de secours, migrations ; une sauvegarde d'une version plus récente du jeu est mise de côté (`kevbascule.save.future`) au lieu d'être écrasée ; stockage plein : la copie de secours cède sa place ; stockage interdit : partie en mémoire.
 - **Mobile** : résolution plafonnée (DPR ≤ 2), qualité « éco » automatique si l'appareil reste sous ~45 images/s (DPR ≤ 1,25, moitié moins de particules), aucune allocation par image dans le HUD et les effets, pause quand l'onglet est caché, commandes tactiles multi-doigts (on glisse le pouce d'une direction à l'autre), couches de tuiles pré-rendues, particules en réserve, mise en page portrait (commandes sous la salle) et paysage (commandes sur les côtés), PWA installable hors ligne.
 - **Illustrations** : décors peints générés pour le projet (titre, 8 mondes, fin, Tic), convertis en WebP par `tools/assets.mjs`.
+
+## Décisions laissées à Kevin
+
+- **Temps de grâce et saut mémorisé : 5 ou 6 images ?** Les réglages valent 6 (`PHYS.coyote`, `PHYS.buffer` dans `src/sim/physics.ts`), mais le compteur est décrémenté dans l'image même où il sert : en pratique, le joueur dispose de **5 images** (≈ 83 ms) pour sauter après avoir quitté un bord, ou avant d'atterrir. Le test `physique-limites.test.ts` fige ce comportement. Passer réellement à 6 changerait la maniabilité (un peu plus permissive) et obligerait à régénérer les 176 solutions du bot (`npx tsx tools/replays.ts`) et donc les chronos d'or. Rien n'est changé tant que Kevin n'a pas tranché.

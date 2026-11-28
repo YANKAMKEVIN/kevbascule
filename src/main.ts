@@ -7,19 +7,21 @@ import { App } from './game/app';
 import type { KeyValueStore } from './save/save';
 import { memoryStore } from './save/save';
 
-function storage(): KeyValueStore {
+/** localStorage s'il est utilisable, sinon une mémoire (la partie ne survivra pas à la page). */
+function storage(): { store: KeyValueStore; persistent: boolean } {
   try {
     const k = '__bascule_test__';
     localStorage.setItem(k, '1');
     localStorage.removeItem(k);
-    return localStorage;
+    return { store: localStorage, persistent: true };
   } catch {
-    return memoryStore();
+    return { store: memoryStore(), persistent: false };
   }
 }
 
 const root = document.getElementById('app') as HTMLElement;
-const app = new App(root, storage());
+const { store, persistent } = storage();
+const app = new App(root, store, persistent);
 (window as unknown as { __bascule: unknown }).__bascule = app.debug();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

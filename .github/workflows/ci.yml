@@ -45,6 +45,12 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: npm run e2e
+      # Mêmes tests, processeur de la page ralenti 4 fois : aucun test ne doit dépendre d'une durée
+      # (la configuration n'accorde aucune seconde chance). La campagne des 88 salles est déjà jouée plus haut.
+      - name: E2E sur machine lente (processeur ×4)
+        run: npx playwright test --trace off --grep-invert "88 salles"
+        env:
+          PW_CPU_LENT: 4
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

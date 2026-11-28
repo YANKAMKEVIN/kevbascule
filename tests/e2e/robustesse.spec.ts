@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import type { Page } from '@playwright/test';
-import { dbg, screen } from './types';
+import { dbg, frames, screen } from './types';
 
 const errorsOf = (page: Page): string[] => {
   const errors: string[] = [];
@@ -47,13 +47,15 @@ test.describe('vrais appuis tactiles (téléphone)', () => {
     await expect.poll(x, { timeout: 5000 }).toBeGreaterThan(x0 + 12);
     await expect(page.getByTestId('pad-right')).toHaveClass(/down/);
     // Le pouce glisse vers « gauche » sans se lever : Tic doit faire demi-tour.
+    // Repère pris AVANT le glissé : mesuré après, Tic (machine lente) a pu déjà atteindre le mur de gauche,
+    // et il ne pourrait plus reculer de rien ; c'était la cause des échecs intermittents de ce test.
+    const xTurn = await x();
     const steps = 6;
     for (let i = 1; i <= steps; i++) {
       await touch('touchMove', [{ x: Math.round(right.x + ((left.x - right.x) * i) / steps), y: right.y, id: 1 }]);
     }
     await expect(page.getByTestId('pad-left')).toHaveClass(/down/);
     await expect(page.getByTestId('pad-right')).not.toHaveClass(/down/);
-    const xTurn = await x();
     await expect.poll(x, { timeout: 5000 }).toBeLessThan(xTurn - 8);
 
     // Deuxième doigt sur « sauter » pendant que le premier tient « gauche ».
@@ -84,6 +86,9 @@ test('localStorage inaccessible (navigation privée stricte) : le jeu se lance e
   });
   await page.goto('/');
   await expect(page.getByTestId('jouer')).toHaveText('Jouer');
+  // Le joueur est prévenu que sa progression ne survivra pas à la page.
+  await expect(page.getByTestId('alerte-sauvegarde')).toHaveClass(/on/);
+  await expect(page.getByTestId('alerte-sauvegarde')).toContainText('Stockage indisponible');
   await enterFirstRoom(page, false);
   await dbg(page, (b) => b.turbo(8));
   expect(await dbg(page, (b) => b.autoplay(true))).toBe(true);
@@ -143,7 +148,7 @@ test('onglet caché : la salle se met en pause toute seule', async ({ page }) =>
   });
   await expect.poll(() => screen(page)).toBe('pause');
   const t = await dbg(page, (b) => (b.state() as unknown as { total: number }).total);
-  await page.waitForTimeout(300);
+  await frames(page, 20);
   expect(await dbg(page, (b) => (b.state() as unknown as { total: number }).total)).toBe(t);
 });
 
@@ -170,4 +175,59 @@ test('parcours des écrans : titre, mondes, salles, jeu, résultat, salles, titr
   await expect.poll(() => screen(page)).toBe('salles');
   await expect(page.getByTestId('salle-1-2')).toHaveAttribute('aria-disabled', 'false');
   expect(errors).toEqual([]);
+});
+
+test('sauvegarde qui échoue en cours de partie : alerte visible, puis message quand elle remarche', async ({ page }) => {
+  const errors = errorsOf(page);
+  // Le stockage existe (le test de démarrage passe) mais refuse les écritures de la sauvegarde : quota atteint.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __plein: boolean };
+    w.__plein = true;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (w.__plein && k.startsWith('kevbascule.save')) throw new DOMException('plein', 'QuotaExceededError');
+      set.call(this, k, v);
+    };
+  });
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  const alerte = page.getByTestId('alerte-sauvegarde');
+  await expect(alerte).not.toHaveClass(/on/);
+  await enterFirstRoom(page, false);
+  // Première écriture (introduction vue) : refusée, le joueur le voit.
+  await expect(alerte).toHaveClass(/on/);
+  await expect(alerte).toContainText('Sauvegarde impossible');
+  await expect(alerte).toHaveAttribute('role', 'status');
+  expect(await dbg(page, (b) => (b as unknown as { saveOk(): boolean }).saveOk())).toBe(false);
+  // L'alerte ne bloque pas le bouton pause.
+  await page.getByTestId('pause').click();
+  await expect.poll(() => screen(page)).toBe('pause');
+  await page.getByTestId('reprendre').click();
+  // De la place se libère : la fin de salle s'enregistre et le joueur en est informé.
+  await page.evaluate(() => ((window as unknown as { __plein: boolean }).__plein = false));
+  await dbg(page, (b) => b.turbo(8));
+  await dbg(page, (b) => b.autoplay(false));
+  await expect(page.getByTestId('suivante')).toBeVisible({ timeout: 30_000 });
+  await expect(alerte).toContainText('Sauvegarde rétablie');
+  expect(await page.evaluate(() => localStorage.getItem('kevbascule.save'))).toContain('1-1');
+  expect(errors).toEqual([]);
+});
+
+test('copie de secours chargée : le joueur est prévenu et retrouve sa progression', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await enterFirstRoom(page, false);
+  await dbg(page, (b) => b.turbo(8));
+  await dbg(page, (b) => b.autoplay(false));
+  await expect(page.getByTestId('suivante')).toBeVisible({ timeout: 30_000 });
+  // Une écriture de plus (fermer les options) pour que la copie de secours contienne la salle terminée.
+  await page.reload();
+  await page.getByTestId('options').click();
+  await page.getByTestId('fermer').click();
+  await page.evaluate(() => localStorage.setItem('kevbascule.save', '{abîmée'));
+  await page.reload();
+  await expect(page.getByTestId('alerte-sauvegarde')).toContainText('copie de secours');
+  await expect(page.getByTestId('jouer')).toContainText('Continuer · 1-2');
 });
