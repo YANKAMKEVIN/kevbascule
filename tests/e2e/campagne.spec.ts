@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { ROOMS } from '../../src/data/levels';
 import { dbg, screen } from './types';
 

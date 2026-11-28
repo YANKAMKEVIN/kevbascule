@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { dbg, screen } from './types';
 
 test.beforeEach(async ({ page }) => {
@@ -28,15 +28,14 @@ test('parcours joueur : menu, intro, commandes tactiles, pause, démonstration, 
     if (!box) throw new Error('pas de bouton droite');
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.waitForTimeout(500);
-    await page.mouse.up();
   } else {
     await expect(page.getByTestId('pad-right')).toBeHidden();
     await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(500);
-    await page.keyboard.up('ArrowRight');
   }
-  expect(await dbg(page, (b) => b.state()?.player.x ?? 0)).toBeGreaterThan(x0 + 10);
+  // On tient la touche jusqu'à ce que Tic ait avancé (et non pendant une durée fixe : la CI peut être lente).
+  await expect.poll(() => dbg(page, (b) => b.state()?.player.x ?? 0), { timeout: 10_000 }).toBeGreaterThan(x0 + 10);
+  if (test.info().project.name === 'mobile') await page.mouse.up();
+  else await page.keyboard.up('ArrowRight');
 
   await page.getByTestId('pause').click();
   await expect(page.getByTestId('reprendre')).toBeVisible();
