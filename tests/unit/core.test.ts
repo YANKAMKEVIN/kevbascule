@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FrameBudget } from '../../src/render/budget';
 import { decodeInputs, encodeInputs } from '../../src/bot/replay';
 import { approach, clamp, fnv1a, formatTime, overlaps, pingPong, sign } from '../../src/core/math';
 import { computeLayout } from '../../src/render/view';
@@ -70,5 +71,19 @@ describe('mise en page', () => {
     expect(L.portrait).toBe(true);
     expect(L.w).toBe(412);
     expect(L.y + L.h).toBeLessThan(915 * 0.6);
+  });
+});
+
+describe('budget d’images (qualité adaptative mobile)', () => {
+  it('reste en haute qualité à 60 images/s, même avec quelques à-coups', () => {
+    const b = new FrameBudget();
+    for (let i = 0; i < 2000; i++) expect(b.sample(i % 50 === 0 ? 400 : i % 10 === 0 ? 40 : 16.7)).toBe(false);
+    expect(b.degraded).toBe(false);
+  });
+  it('passe en éco une seule fois quand l’appareil peine durablement', () => {
+    const b = new FrameBudget();
+    const hits = Array.from({ length: 1000 }, () => b.sample(33)).filter(Boolean).length;
+    expect(hits).toBe(1);
+    expect(b.degraded).toBe(true);
   });
 });

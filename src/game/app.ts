@@ -8,6 +8,7 @@ import { worldById } from '../data/worlds';
 import { InputHub } from '../input/input';
 import { isRoomUnlocked, recordResult } from '../meta/progress';
 import { loadImage } from '../render/assets';
+import { FrameBudget } from '../render/budget';
 import { Renderer } from '../render/renderer';
 import { defaultSave, loadSave, writeSave } from '../save/save';
 import type { KeyValueStore } from '../save/save';
@@ -34,6 +35,7 @@ export class App {
   private overlay: HTMLElement | null = null;
   private last = 0;
   private touch = isTouch();
+  private budget = new FrameBudget();
   /** Nom de l'écran affiché (lu par les tests de bout en bout). */
   screen = 'titre';
   turbo = 1;
@@ -83,6 +85,10 @@ export class App {
     this.last = t;
     this.input.pollStart();
     if (this.session) {
+      if (!this.session.paused && this.budget.sample(dt)) {
+        this.renderer.quality = 'eco';
+        this.resize();
+      }
       this.session.turbo = this.turbo;
       this.session.frame(dt);
       this.hud.update(this.session.s);
@@ -297,6 +303,7 @@ export class App {
         return true;
       },
       save: () => this.save,
+      quality: () => this.renderer.quality,
       roomById,
     };
   }
