@@ -31,9 +31,9 @@ Version en ligne : GitHub Pages (publiée automatiquement à chaque push sur `ma
 | Commande | Rôle |
 |---|---|
 | `npm run typecheck` | TypeScript strict (`noUncheckedIndexedAccess`, etc.) |
-| `npm run lint` | ESLint, fichiers limités à 450 lignes (pas de fichier-dieu) |
-| `npm test` | Vitest : physique, Bascule, métronome, vents, plateformes, sauvegarde, progression, solveur, et **les 88 salles rejouées avec et sans rouage d'or** |
-| `npm run e2e` | Playwright : parcours joueur (Pixel 7 au doigt + ordinateur au clavier) et **campagne complète des 88 salles dans le vrai jeu** |
+| `npm run lint` | ESLint, fichiers limités à 400 lignes (pas de fichier-dieu) |
+| `npm test` | Vitest (185 tests) : physique et cas limites (coins, temps de grâce, saut mémorisé, Bascule refusée), sauvegarde (migration, JSON corrompu, version future, stockage plein ou interdit), commandes tactiles multi-doigts et manette, boucle à pas fixe, progression, solveur, et **les 88 salles rejouées avec et sans rouage d'or**, en simulation pure et dans la vraie boucle de jeu |
+| `npm run e2e` | Playwright : parcours joueur et parcours des écrans (Pixel 7 + ordinateur), **vrais appuis tactiles** (pouce qui glisse d'un bouton à l'autre, deux doigts), stockage interdit/plein/corrompu, pause onglet caché, et **campagne complète des 88 salles dans le vrai jeu**. Port réglable : `PW_PORT=5731 npm run e2e` |
 | `npm run verify` | Tout sauf l'e2e |
 
 La CI GitHub Actions bloque sur le typage, le lint, les tests, le build et les tests de bout en bout.
@@ -66,6 +66,7 @@ src/
   game/      application et session de jeu
 ```
 
-- **Simulation** : état 100 % JSON, rejouable à l'image près ; le rendu et l'audio ne font que consommer ses évènements.
-- **Mobile** : rendu limité en résolution, couches de tuiles pré-rendues, particules en réserve, mise en page portrait (commandes sous la salle) et paysage (commandes sur les côtés), PWA installable hors ligne.
+- **Simulation** : état 100 % JSON, rejouable à l'image près ; le rendu et l'audio ne font que consommer ses évènements. Les tests vérifient qu'à 30, 60 ou 144 Hz (ou en cadence saccadée) la partie est identique image par image, et qu'aucune entrée, même aléatoire, ne fait entrer Tic dans un mur.
+- **Sauvegarde** : enveloppe avec somme de contrôle, copie de secours, migrations ; une sauvegarde d'une version plus récente du jeu est mise de côté (`kevbascule.save.future`) au lieu d'être écrasée ; stockage plein : la copie de secours cède sa place ; stockage interdit : partie en mémoire.
+- **Mobile** : résolution plafonnée (DPR ≤ 2), qualité « éco » automatique si l'appareil reste sous ~45 images/s (DPR ≤ 1,25, moitié moins de particules), aucune allocation par image dans le HUD et les effets, pause quand l'onglet est caché, commandes tactiles multi-doigts (on glisse le pouce d'une direction à l'autre), couches de tuiles pré-rendues, particules en réserve, mise en page portrait (commandes sous la salle) et paysage (commandes sur les côtés), PWA installable hors ligne.
 - **Illustrations** : décors peints générés pour le projet (titre, 8 mondes, fin, Tic), convertis en WebP par `tools/assets.mjs`.
