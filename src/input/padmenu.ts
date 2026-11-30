@@ -10,6 +10,8 @@ export interface PadLike {
 /** Délai avant la répétition d'une direction tenue, puis intervalle entre deux répétitions (ms). */
 export const REPEAT_DELAY = 380;
 export const REPEAT_EVERY = 130;
+/** Au-delà de cet écart entre deux lectures (image figée, page ralentie), le temps passé ne compte pas comme un maintien. */
+export const STALL_MS = 100;
 
 const DIRS: readonly MenuCommand[] = ['up', 'down', 'left', 'right'];
 
@@ -39,10 +41,16 @@ export class PadMenu {
   private prev = new Set<MenuCommand>();
   private dir: MenuCommand | null = null;
   private nextRepeat = 0;
+  private lastPoll = Number.NEGATIVE_INFINITY;
 
   poll(pads: readonly (PadLike | null)[], now: number): MenuCommand[] {
     const held = heldCommands(pads);
     const out: MenuCommand[] = [];
+    // Une image figée pendant un appui bref ne doit pas le transformer en appui tenu (déplacement en double) :
+    // seul le temps où le jeu a vraiment vu la direction tenue compte pour la répétition.
+    const gap = now - this.lastPoll;
+    this.lastPoll = now;
+    if (gap > STALL_MS && Number.isFinite(gap)) this.nextRepeat += gap;
     for (const c of ['ok', 'back'] as const) if (held.has(c) && !this.prev.has(c)) out.push(c);
     const dir = DIRS.find((d) => held.has(d)) ?? null;
     if (dir !== this.dir) {
@@ -64,5 +72,6 @@ export class PadMenu {
     this.prev = heldCommands(pads);
     this.dir = DIRS.find((d) => this.prev.has(d)) ?? null;
     this.nextRepeat = Number.POSITIVE_INFINITY;
+    this.lastPoll = Number.NEGATIVE_INFINITY;
   }
 }
