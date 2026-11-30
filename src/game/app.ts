@@ -107,7 +107,7 @@ export class App {
     this.last = t;
     const pads = this.input.pads();
     this.device.pads(pads);
-    this.input.pollStart();
+    this.input.pollStart(pads);
     this.nav.poll(pads, t);
     this.refreshLegend();
     if (this.session) {
@@ -152,7 +152,10 @@ export class App {
     this.save.settings = s;
     this.audio.setVolumes(s.sfx, s.music);
     this.renderer.shakeEnabled = s.shake;
-    if (this.session) this.session.speed = s.speed;
+    if (this.session) {
+      this.session.speed = s.speed;
+      this.hud.showTimer(s.timer);
+    }
   }
 
   private menuActions(): MenuActions {
@@ -307,6 +310,8 @@ export class App {
         },
         reset: () => {
           Object.assign(this.save, defaultSave());
+          // Réglages remis à zéro : le son et les effets suivent tout de suite (avant : volumes d'avant l'effacement).
+          this.applySettings(this.save.settings);
           this.persist();
           this.showTitle();
         },
@@ -348,6 +353,8 @@ export class App {
       },
       save: () => this.save,
       quality: () => this.renderer.quality,
+      volumes: () => this.audio.volumes,
+      shake: () => this.renderer.shakeEnabled,
       saveOk: () => this.notice.ok,
       roomById,
     };

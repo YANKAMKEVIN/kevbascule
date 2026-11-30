@@ -39,6 +39,11 @@ export class AudioEngine {
     this.music.start();
   }
 
+  /** Volumes en vigueur (lus par les tests de bout en bout). */
+  get volumes(): { sfx: number; music: number } {
+    return { sfx: this.sfxVolume, music: this.musicVolume };
+  }
+
   setVolumes(sfx: number, music: number): void {
     this.sfxVolume = sfx;
     this.musicVolume = music;

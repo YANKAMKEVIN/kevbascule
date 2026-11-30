@@ -81,9 +81,9 @@ export class InputHub {
    * elle, ne lit plus les entrées quand le jeu est en pause). Ne réagit qu'à l'appui, pas au maintien :
    * tenir Start ne fait plus clignoter la pause.
    */
-  pollStart(): void {
+  pollStart(pads: readonly (Gamepad | null)[] = this.pads()): void {
     let held = false;
-    for (const p of this.pads()) if (p?.buttons[9]?.pressed) held = true;
+    for (let i = 0; i < pads.length; i++) if (pads[i]?.buttons[9]?.pressed) held = true;
     if (held && !this.startHeld) this.onPause?.();
     this.startHeld = held;
   }
