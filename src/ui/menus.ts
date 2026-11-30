@@ -127,7 +127,7 @@ function roomTile(save: SaveData, r: Room, a: MenuActions, current: boolean): HT
       'span.room-meta',
       {},
       r.gear ? icon('gear', `ico ${rec?.gear ? 'gold' : 'dim'}`) : null,
-      hasMedal(save, r.id) && rec?.clean ? icon('medal', 'ico gold') : null,
+      hasMedal(save, r.id) ? icon('medal', 'ico gold') : null,
       cleared ? h('span.time', {}, formatTime(rec?.best ?? 0)) : null,
     ),
   );
