@@ -139,9 +139,8 @@ test('Espace tenu pour passer l’introduction : la répétition du clavier ne f
   expect(yMin).toBe(y0);
   // Relâchée puis appuyée à nouveau : Tic saute.
   await espace('keyDown');
-  await frames(page, 6);
+  await expect.poll(() => dbg(page, (b) => b.state()?.player.y ?? 0)).toBeLessThan(y0);
   await espace('keyUp');
-  expect(await dbg(page, (b) => b.state()?.player.y ?? 0)).toBeLessThan(y0);
   // Échap tenu : la pause s'ouvre une fois et reste ouverte.
   await page.keyboard.down('Escape');
   for (let i = 0; i < 6; i++) await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27, autoRepeat: true });
