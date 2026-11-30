@@ -58,6 +58,11 @@ export class DeviceTracker {
 
   attach(target: Window): void {
     target.addEventListener('keydown', () => this.key(), { passive: true });
-    target.addEventListener('pointerdown', (e) => this.pointer(e.pointerType), { passive: true });
+    // Appliqué après le relâchement (et le clic qui suit) : changer les indications fait bouger la mise en page,
+    // et un bouton qui se déplace entre l'appui et le relâchement ne reçoit pas son clic.
+    target.addEventListener('pointerup', (e) => {
+      const type = e.pointerType;
+      setTimeout(() => this.pointer(type), 0);
+    }, { passive: true });
   }
 }

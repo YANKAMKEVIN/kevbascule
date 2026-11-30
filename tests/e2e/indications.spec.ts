@@ -94,3 +94,13 @@ test('la légende ne cache jamais le dernier choix d’un écran qui défile', a
   expect(last && leg).toBeTruthy();
   expect(last!.y + last!.height).toBeLessThanOrEqual(leg!.y + 1);
 });
+
+test('un clic de souris sur un écran tactile n’est pas volé par la légende qui apparaît', async ({ page }) => {
+  // Écran tactile (ordinateur hybride, ou téléphone) : on part d'indications « doigt ».
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch' })));
+  await expect.poll(() => device(page)).toBe('tactile');
+  // Le clic à la souris fait passer aux indications clavier (la mise en page bouge) : il doit quand même lancer la partie.
+  await page.getByTestId('jouer').click();
+  await expect.poll(() => screen(page)).toBe('intro');
+  await expect.poll(() => device(page)).toBe('clavier');
+});
