@@ -74,13 +74,7 @@ export class App {
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('pointerdown', () => this.audio.unlock(), { passive: true });
     window.addEventListener('keydown', () => this.audio.unlock());
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        this.audio.suspend();
-        this.hud.touch.clear();
-        if (this.session && !this.overlay) this.pause();
-      } else this.audio.resume();
-    });
+    document.addEventListener('visibilitychange', () => this.veille(document.hidden));
     this.resize();
     for (const n of ['titre.webp', 'tic.png', 'monde1.webp']) void loadImage(n);
     this.showTitle();
@@ -140,8 +134,17 @@ export class App {
     return !this.session || this.overlay !== null;
   }
 
-  /** Échap, P ou Start : pause en jeu, reprise depuis la pause, sinon « revenir » dans les menus. */
-  private escape(): void {
+  /** Arrière-plan (onglet caché, appli derrière) : son coupé, doigts relâchés, salle en pause. */
+  veille(cachee: boolean): void {
+    if (cachee) {
+      this.audio.suspend();
+      this.hud.touch.clear();
+      if (this.session && !this.overlay) this.pause();
+    } else this.audio.resume();
+  }
+
+  /** Échap, P ou Start (et le bouton retour du téléphone) : pause en jeu, reprise depuis la pause, sinon « revenir » dans les menus. */
+  escape(): void {
     this.nav.engage();
     if (this.session && !this.overlay) this.pause();
     else if (this.screen === 'pause') this.closeOverlay();

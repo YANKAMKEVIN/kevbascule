@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bascule</string>
+    <string name="title_activity_main">Bascule</string>
+    <string name="package_name">dev.kevin.kevbascule</string>
+    <string name="custom_url_scheme">dev.kevin.kevbascule</string>
+</resources>

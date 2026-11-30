@@ -1,0 +1,18 @@
+{
+  "appId": "dev.kevin.kevbascule",
+  "appName": "Bascule",
+  "webDir": "dist",
+  "backgroundColor": "#10142a",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#10142a",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "hidden": true
+    }
+  }
+}
