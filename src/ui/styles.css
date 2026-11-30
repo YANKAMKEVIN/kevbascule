@@ -144,6 +144,28 @@ canvas.game { position: absolute; inset: 0; display: block; }
   .pad-swap { width: 58px; height: 58px; margin-bottom: 30px; }
 }
 
+/* Au doigt : toute cible fait au moins 44 px (bouton pause, Retour, vitesse du mode Aide), même sur un petit écran */
+@media (pointer: coarse) {
+  .btn.icon, .hud-pause { min-width: 44px; min-height: 44px; }
+  .btn.small { min-width: 52px; min-height: 44px; }
+  label.opt { min-height: 44px; }
+}
+
+/* Téléphone couché : pause et résultat tiennent sans défiler (boutons en deux colonnes, statistiques serrées) */
+@media (max-height: 430px) and (orientation: landscape) {
+  .overlay { padding-top: 8px; padding-bottom: 8px; }
+  .panel { width: min(560px, 100%); padding: 12px 18px; gap: 0.5rem; }
+  .panel h2 { font-size: 1.3rem; }
+  .panel .menu:not(.row):has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .panel .menu:not(.row):has(> :nth-child(4)) > .btn.primary:first-child { grid-column: 1 / -1; }
+  .panel .menu .btn { padding: 0.55em 1em; min-height: 44px; }
+  .panel .menu:not(.row):not(:has(> :nth-child(3))) { flex-direction: row; }
+  .panel .menu:not(.row):not(:has(> :nth-child(3))) > .btn { flex: 1; }
+  .panel .hint { margin: 0; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .stat { padding: 6px 10px; }
+}
+
 /* Curseur clavier / manette : bien visible sur tous les fonds */
 .btn:focus-visible, .world-card:focus-visible, .room-tile:focus-visible, .pad:focus-visible, .overlay.intro:focus-visible, input:focus-visible {
   outline: 3px solid var(--azure); outline-offset: 3px; box-shadow: 0 0 0 6px rgba(76, 201, 240, 0.25), 0 6px 18px rgba(0,0,0,0.35);
