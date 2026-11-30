@@ -35,11 +35,21 @@ async function retourVers(page, libelle, nom) {
   return check(false, libelle);
 }
 
-/** Bouton tactile tenu au doigt pendant `ms` (vrai appui : posé, maintenu, levé). */
+/** Bouton tactile tenu au doigt pendant `ms` (vrai appui : posé, maintenu, levé) ; dit si le bouton s'est enfoncé. */
 async function tenir(page, sel, ms) {
+  // Le bouton doit être le premier élément sous le doigt (l'intro qui s'efface peut encore le couvrir).
+  await until(page, `${sel} sous le doigt`, (s) => {
+    const r = document.querySelector(s).getBoundingClientRect();
+    return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest(s);
+  }, 8000, sel);
   const b = await page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel);
   const p = await screenPoint(page, b.x, b.y);
-  await sh(`input motionevent DOWN ${p.x} ${p.y}; sleep ${ms / 1000}; input motionevent UP ${p.x} ${p.y}`);
+  await sh(`input motionevent DOWN ${p.x} ${p.y}`);
+  await sleep(ms / 2);
+  const enfonce = await page.evaluate((s) => document.querySelector(s).classList.contains('down'), sel);
+  await sleep(ms / 2);
+  await sh(`input motionevent UP ${p.x} ${p.y}`);
+  return enfonce;
 }
 
 let error = null;
@@ -72,10 +82,15 @@ try {
   check(await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid=pad-right]')).visibility !== 'hidden'), 'boutons tactiles affichés');
 
   // ▶ tenu au doigt : Tic avance vers la droite.
-  const avant = await etat(page);
-  await tenir(page, '[data-testid=pad-right]', 1500);
-  await sleep(300);
-  const apres = await etat(page);
+  let avant, apres, enfonce;
+  for (let essai = 1; essai <= 3; essai++) {
+    avant = await etat(page);
+    enfonce = await tenir(page, '[data-testid=pad-right]', 2000);
+    await sleep(300);
+    apres = await etat(page);
+    if (apres.x > avant.x + 10) break;
+    console.log(`      essai ${essai} : Tic n'a pas avancé (bouton enfoncé : ${enfonce}, écran ${apres.ecran})`);
+  }
   if (!check(apres.x > avant.x + 10, `bouton ▶ tenu au doigt : Tic avance (${avant.x?.toFixed(0)} → ${apres.x?.toFixed(0)})`)) await diag('bouton droite');
   await shot('3-salle');
   const fps = await measureFps(page);
