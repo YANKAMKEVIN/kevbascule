@@ -118,3 +118,33 @@ test('menus au clavier : flèches pour choisir, Entrée pour valider, Échap pou
   await expect.poll(() => dbg(page, (b) => b.room())).toBe('1-2');
   await expect.poll(() => screen(page)).toBe('jeu');
 });
+
+test('Espace tenu pour passer l’introduction : la répétition du clavier ne fait pas sauter Tic', async ({ page }) => {
+  await page.keyboard.press('Enter');
+  await expect.poll(() => screen(page)).toBe('intro');
+  // Vraie touche tenue : un appui puis les répétitions automatiques du clavier.
+  const cdp = await page.context().newCDPSession(page);
+  const espace = (type: 'keyDown' | 'keyUp', autoRepeat = false): Promise<unknown> =>
+    cdp.send('Input.dispatchKeyEvent', { type, code: 'Space', key: ' ', windowsVirtualKeyCode: 32, autoRepeat });
+  await espace('keyDown');
+  await expect.poll(() => screen(page)).toBe('jeu');
+  const y0 = await dbg(page, (b) => b.state()?.player.y ?? 0);
+  let yMin = y0;
+  for (let i = 0; i < 12; i++) {
+    await espace('keyDown', true);
+    await frames(page, 2);
+    yMin = Math.min(yMin, await dbg(page, (b) => b.state()?.player.y ?? 0));
+  }
+  await espace('keyUp');
+  expect(yMin).toBe(y0);
+  // Relâchée puis appuyée à nouveau : Tic saute.
+  await espace('keyDown');
+  await expect.poll(() => dbg(page, (b) => b.state()?.player.y ?? 0)).toBeLessThan(y0);
+  await espace('keyUp');
+  // Échap tenu : la pause s'ouvre une fois et reste ouverte.
+  await page.keyboard.down('Escape');
+  for (let i = 0; i < 6; i++) await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27, autoRepeat: true });
+  await page.keyboard.up('Escape');
+  await frames(page, 3);
+  expect(await screen(page)).toBe('pause');
+});
