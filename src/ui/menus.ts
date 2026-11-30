@@ -8,6 +8,7 @@ import { done, gearsInWorld, hasMedal, isRoomUnlocked, isWorldUnlocked, nextRoom
 import { assetUrl } from '../render/assets';
 import type { SaveData } from '../save/schema';
 import { h, icon } from './dom';
+import { controlsLine } from './hints';
 
 export interface MenuActions {
   play(room: Room): void;
@@ -59,7 +60,7 @@ export function titleScreen(save: SaveData, a: MenuActions): HTMLElement {
             icon('medal', 'ico gold'),
             ` ${t.medals}`,
           )
-        : h('p.totals', {}, 'Flèches ou ZQSD · Espace pour sauter · Maj pour basculer'),
+        : h('p.totals.controls-hint', { 'data-testid': 'commandes' }, controlsLine()),
     ),
     h('p.credit', {}, 'Un jeu original · Kevin Creations'),
   );

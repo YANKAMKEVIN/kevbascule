@@ -8,6 +8,7 @@ import { assetUrl } from '../render/assets';
 import type { SessionResult } from '../game/session';
 import type { SaveData, Settings } from '../save/schema';
 import { h, icon } from './dom';
+import { controlsLine, startPrompt } from './hints';
 
 export function modal(...children: (HTMLElement | null)[]): HTMLElement {
   return h('div.overlay', {}, h('div.panel', {}, ...children));
@@ -35,6 +36,7 @@ export function pauseOverlay(room: Room, a: PauseActions): HTMLElement {
       h('button.btn', { onclick: a.options }, 'Options'),
       h('button.btn', { 'data-testid': 'quitter', onclick: a.quit }, 'Quitter la salle'),
     ),
+    h('p.hint.recap', { 'data-testid': 'rappel-commandes' }, controlsLine()),
   );
 }
 
@@ -78,8 +80,8 @@ export function resultOverlay(room: Room, r: SessionResult, out: RecordOutcome, 
 export function introOverlay(world: WorldDef, onGo: () => void): HTMLElement {
   const el = h(
     'div.overlay.intro',
-    { 'data-testid': 'intro', role: 'button', tabindex: '0', 'data-nav-back': true, 'data-nav-default': true, style: `--art:url(${assetUrl(`${world.art}.webp`)});--accent:${world.palette.accent}`, onclick: onGo },
-    h('div.intro-card', {}, h('p.intro-num', {}, `Monde ${world.id}`), h('h2', {}, world.name), h('p', {}, world.intro), h('p.intro-mech', {}, world.mechanic), h('p.tap', {}, 'Touche pour commencer')),
+    { 'data-testid': 'intro', role: 'button', tabindex: '0', 'data-nav-back': true, 'data-nav-label': 'Commencer', 'data-nav-default': true, style: `--art:url(${assetUrl(`${world.art}.webp`)});--accent:${world.palette.accent}`, onclick: onGo },
+    h('div.intro-card', {}, h('p.intro-num', {}, `Monde ${world.id}`), h('h2', {}, world.name), h('p', {}, world.intro), h('p.intro-mech', {}, world.mechanic), h('p.tap', {}, startPrompt())),
   );
   return el;
 }
