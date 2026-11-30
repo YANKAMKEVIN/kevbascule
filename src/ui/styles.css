@@ -176,3 +176,8 @@ canvas.game { position: absolute; inset: 0; display: block; }
 [data-device='clavier'] .title .credit, [data-device='manette'] .title .credit { bottom: calc(58px + var(--safe-b)); }
 @media (max-width: 520px) { .legend { gap: 0.7em; font-size: 0.75rem; } }
 [data-device='clavier'] .overlay, [data-device='manette'] .overlay { padding-bottom: calc(58px + var(--safe-b)); }
+
+/* Appli Android : pas de flou derrière les tuiles, fenêtres et boutons tactiles (coûteux sur téléphone) ; fonds un peu plus opaques à la place. */
+.natif .room-tile, .natif .overlay, .natif .pad { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.natif .overlay { background: rgba(8,10,22,0.72); }
+.natif .pad { background: rgba(16,20,42,0.55); }

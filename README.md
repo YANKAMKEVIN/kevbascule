@@ -52,6 +52,24 @@ npx tsx tools/replays.ts              # rassemble les solutions
 npx tsx tools/viz.ts 6-4              # carte de chaleur de la recherche (diagnostic)
 ```
 
+## Appli Android
+
+Bascule existe aussi en appli Android (Capacitor) : plein écran, icône et écran de démarrage avec Tic devant l'Horloge-Monde, polices et images embarquées (aucune connexion nécessaire, pas de service worker dans l'appli).
+
+- **Télécharger** : [kevbascule.apk](https://github.com/yankamkevin/kevbascule/releases/latest/download/kevbascule.apk) (dernière version publiée).
+- **Bouton retour** : comme Échap ou B à la manette : en salle, la pause ; dans la pause, la reprise ; dans les menus et fenêtres, leur bouton « Retour » ; au titre, il quitte l'appli (`src/native/retour.ts`).
+- **Arrière-plan** : la salle se met en pause et le son se coupe.
+- **CI** (`.github/workflows/android.yml`) : construction de l'APK, puis parcours au doigt sur un émulateur Android (`tests/e2e/android.mjs`, Tic poussé avec le bouton ▶ tenu) ; à chaque fusion sur `main`, l'APK est publié dans les Releases (`android-v<version>`).
+
+```bash
+npm run mobile:sync     # build + contrôle de dist/ + copie dans android/
+npm run mobile:icones   # icônes et écran de démarrage (public/assets/heros.webp sur titre.webp)
+npm run mobile:apk      # APK signé (clé fournie par KEV_KEYSTORE)
+npm run mobile:test     # parcours au doigt sur un Android branché (adb)
+```
+
+Signature : `bash mobile/creer-cle.sh kevbascule` crée la clé et l'enregistre dans les secrets GitHub (jamais dans le dépôt).
+
 ## Architecture
 
 ```
