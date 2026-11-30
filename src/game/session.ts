@@ -46,6 +46,8 @@ export class Session {
   turbo = 1;
   jumps = 0;
   swaps = 0;
+  /** Vrai dès qu'un pas a été joué sous 100 % depuis le début de la tentative. */
+  private slowed = false;
 
   constructor(
     readonly room: Room,
@@ -67,6 +69,7 @@ export class Session {
     this.finished = false;
     this.jumps = 0;
     this.swaps = 0;
+    this.slowed = false;
     if (this.ghost) this.startGhost();
   }
 
@@ -88,12 +91,17 @@ export class Session {
     return true;
   }
 
+  /**
+   * Tentative aidée : jouée en partie sous 100 %. Repasser à 100 % juste avant la sortie
+   * ne fait pas compter la salle pour les records (seul « Recommencer » efface l'aide).
+   */
   get assisted(): boolean {
-    return this.speed < 1;
+    return this.slowed || this.speed < 1;
   }
 
   private stepOnce(): void {
     const s = this.s;
+    if (this.speed < 1) this.slowed = true;
     const mask = this.input.sample();
     step(this.room, s, mask);
     for (const ev of s.events) {

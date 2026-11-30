@@ -5,6 +5,7 @@ import { ROOMS, roomById } from '../data/levels';
 import type { Room } from '../data/room';
 import { REPLAYS } from '../data/replays';
 import { worldById } from '../data/worlds';
+import { DeviceTracker } from '../input/device';
 import { InputHub } from '../input/input';
 import { isRoomUnlocked, recordResult } from '../meta/progress';
 import { loadImage } from '../render/assets';
@@ -14,6 +15,7 @@ import { defaultSave, loadSave, writeSave } from '../save/save';
 import type { KeyValueStore } from '../save/save';
 import type { SaveData, Settings } from '../save/schema';
 import { clear, h } from '../ui/dom';
+import { MenuLegend } from '../ui/hints';
 import { Hud } from '../ui/hud';
 import { MenuNav } from '../ui/menunav';
 import { SaveNotice, Toast } from '../ui/notice';
@@ -41,6 +43,10 @@ export class App {
   private notice: SaveNotice;
   private toast = new Toast();
   private nav: MenuNav;
+  /** Dernier moyen de jeu utilisé : décide des indications affichées (Entrée, Ⓐ ou doigt). */
+  readonly device: DeviceTracker;
+  private legend = new MenuLegend();
+  private legendFor: HTMLElement | null | undefined = undefined;
   /** Nom de l'écran affiché (lu par les tests de bout en bout). */
   screen = 'titre';
   turbo = 1;
@@ -53,7 +59,10 @@ export class App {
     const canvas = h('canvas.game');
     this.ui = h('div.ui');
     this.hud = new Hud(() => this.pause(), (m) => this.input.setTouch(m));
-    root.append(canvas, this.hud.el, this.ui, this.toast.el);
+    root.append(canvas, this.hud.el, this.ui, this.legend.el, this.toast.el);
+    this.device = new DeviceTracker(this.touch ? 'tactile' : 'clavier', (d) => (root.dataset.device = d));
+    root.dataset.device = this.device.current;
+    this.device.attach(window);
     this.renderer = new Renderer(canvas);
     this.input.attach(window);
     this.input.menuActive = () => this.menuActive();
@@ -96,8 +105,11 @@ export class App {
   private loop(t: number): void {
     const dt = this.last ? t - this.last : 16.7;
     this.last = t;
-    this.input.pollStart();
-    this.nav.poll(this.input.pads(), t);
+    const pads = this.input.pads();
+    this.device.pads(pads);
+    this.input.pollStart(pads);
+    this.nav.poll(pads, t);
+    this.refreshLegend();
     if (this.session) {
       if (!this.session.paused && this.budget.sample(dt)) {
         this.renderer.quality = 'eco';
@@ -108,6 +120,14 @@ export class App {
       this.hud.update(this.session.s);
     }
     requestAnimationFrame(this.tick);
+  }
+
+  /** Légende des menus : recalculée seulement quand l'écran ou la fenêtre affichés changent. */
+  private refreshLegend(): void {
+    const root = this.menuActive() ? (this.overlay ?? (this.ui.firstElementChild as HTMLElement | null)) : null;
+    if (root === this.legendFor) return;
+    this.legendFor = root;
+    this.legend.update(root);
   }
 
   private persist(): void {
@@ -132,7 +152,10 @@ export class App {
     this.save.settings = s;
     this.audio.setVolumes(s.sfx, s.music);
     this.renderer.shakeEnabled = s.shake;
-    if (this.session) this.session.speed = s.speed;
+    if (this.session) {
+      this.session.speed = s.speed;
+      this.hud.showTimer(s.timer);
+    }
   }
 
   private menuActions(): MenuActions {
@@ -287,6 +310,8 @@ export class App {
         },
         reset: () => {
           Object.assign(this.save, defaultSave());
+          // Réglages remis à zéro : le son et les effets suivent tout de suite (avant : volumes d'avant l'effacement).
+          this.applySettings(this.save.settings);
           this.persist();
           this.showTitle();
         },
@@ -328,6 +353,8 @@ export class App {
       },
       save: () => this.save,
       quality: () => this.renderer.quality,
+      volumes: () => this.audio.volumes,
+      shake: () => this.renderer.shakeEnabled,
       saveOk: () => this.notice.ok,
       roomById,
     };

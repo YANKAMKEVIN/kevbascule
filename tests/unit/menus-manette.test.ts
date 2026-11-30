@@ -67,14 +67,28 @@ describe('manette dans les menus', () => {
     expect(m.poll([pad([1])], 48)).toEqual(['back']);
   });
 
+  /** Instants (ms) où la direction est rendue, en lisant la manette toutes les `every` ms. */
+  const emitted = (m: PadMenu, buttons: number[], from: number, to: number, every = 10): number[] => {
+    const at: number[] = [];
+    for (let t = from; t <= to; t += every) if (m.poll([pad(buttons)], t).length) at.push(t);
+    return at;
+  };
+
   it('une direction tenue se répète après un délai, comme une touche', () => {
     const m = new PadMenu();
+    expect(emitted(m, [13], 0, REPEAT_DELAY + 3 * REPEAT_EVERY)).toEqual([0, REPEAT_DELAY, REPEAT_DELAY + REPEAT_EVERY, REPEAT_DELAY + 2 * REPEAT_EVERY, REPEAT_DELAY + 3 * REPEAT_EVERY]);
+    expect(m.poll([pad([15])], REPEAT_DELAY + 3 * REPEAT_EVERY + 16)).toEqual(['right']);
+  });
+
+  it('une image figée pendant un appui bref ne le change pas en appui tenu (pas de déplacement en double)', () => {
+    const m = new PadMenu();
     expect(m.poll([pad([13])], 0)).toEqual(['down']);
-    expect(m.poll([pad([13])], REPEAT_DELAY - 1)).toEqual([]);
-    expect(m.poll([pad([13])], REPEAT_DELAY)).toEqual(['down']);
-    expect(m.poll([pad([13])], REPEAT_DELAY + REPEAT_EVERY - 1)).toEqual([]);
-    expect(m.poll([pad([13])], REPEAT_DELAY + REPEAT_EVERY)).toEqual(['down']);
-    expect(m.poll([pad([15])], REPEAT_DELAY + REPEAT_EVERY + 16)).toEqual(['right']);
+    // La page se fige 500 ms (ramasse-miettes, téléphone lent) alors que le bouton est encore enfoncé.
+    expect(m.poll([pad([13])], 500)).toEqual([]);
+    expect(m.poll([pad([])], 516)).toEqual([]);
+    // Tenu vraiment ensuite, la répétition revient, comptée sur le temps réellement vu.
+    expect(m.poll([pad([13])], 532)).toEqual(['down']);
+    expect(emitted(m, [13], 542, 532 + REPEAT_DELAY + 5)).toEqual([532 + REPEAT_DELAY]);
   });
 
   it('en arrivant sur un menu, un bouton déjà tenu (saut en fin de salle) ne valide rien', () => {

@@ -155,3 +155,24 @@ canvas.game { position: absolute; inset: 0; display: block; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 .toast[data-kind='retablie'] { border-color: var(--azure); }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+/* Indications selon le moyen de jeu (data-device sur #app : clavier, manette ou tactile) */
+.by-device > span { display: none; }
+[data-device='tactile'] .for-touch, [data-device='clavier'] .for-key, [data-device='manette'] .for-pad { display: inline; }
+.glyph { display: inline-flex; align-items: center; justify-content: center; min-width: 1.55em; height: 1.55em; padding: 0 0.35em; margin: 0 0.12em; border-radius: 0.4em; font: 800 0.78em/1 var(--sans); color: var(--cream); background: rgba(246,234,210,0.1); border: 1px solid rgba(246,234,210,0.45); border-bottom-width: 2px; vertical-align: 0.05em; white-space: nowrap; }
+.glyph.g-a, .glyph.g-b, .glyph.g-x, .glyph.g-y { width: 1.55em; padding: 0; border-radius: 50%; border-width: 2px; color: var(--ink); }
+.glyph.g-a { background: #6fd47a; border-color: #b9f0bf; }
+.glyph.g-b { background: #ef6b5f; border-color: #ffc0b9; }
+.glyph.g-x { background: #5b9cf5; border-color: #bcd6ff; }
+.glyph.g-y { background: #f2cc4d; border-color: #fff0b0; }
+.glyph.g-pill { border-radius: 99px; padding: 0 0.55em; }
+.recap { text-align: center; line-height: 1.9; margin: 0.1rem 0 0; }
+.controls-hint { line-height: 1.9; }
+.legend { position: absolute; left: 50%; bottom: calc(10px + var(--safe-b)); transform: translateX(-50%); display: none; gap: 1.1em; align-items: center; padding: 0.4em 1em; border-radius: 99px; background: rgba(16,20,42,0.82); border: 1px solid rgba(217,164,65,0.35); font: 700 0.85rem var(--sans); color: var(--cream); white-space: nowrap; pointer-events: none; z-index: 10; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+.legend-item { display: inline-flex; align-items: center; gap: 0.15em; }
+[data-device='clavier'] .legend.on, [data-device='manette'] .legend.on { display: flex; }
+/* La légende ne doit jamais cacher le bas d'un écran qui défile. */
+[data-device='clavier'] .screen, [data-device='manette'] .screen { padding-bottom: calc(58px + var(--safe-b)); }
+[data-device='clavier'] .title .credit, [data-device='manette'] .title .credit { bottom: calc(58px + var(--safe-b)); }
+@media (max-width: 520px) { .legend { gap: 0.7em; font-size: 0.75rem; } }
+[data-device='clavier'] .overlay, [data-device='manette'] .overlay { padding-bottom: calc(58px + var(--safe-b)); }

@@ -72,7 +72,7 @@ export class Hud {
     void this.title.offsetWidth;
     this.title.classList.add('fade');
     this.gear.style.display = room.gear ? '' : 'none';
-    this.time.style.display = showTimer ? '' : 'none';
+    this.showTimer(showTimer);
     this.swapBtn.style.visibility = room.swap ? 'visible' : 'hidden';
     this.downBtn.style.display = room.grid.includes(Tile.OneWay) ? '' : 'none';
     this.phase.style.display = room.swap || room.metronome ? '' : 'none';
@@ -99,6 +99,11 @@ export class Hud {
       this.phase.className = `hud-phase ${s.phase === 0 ? 'amber' : 'azure'}`;
       this.phase.textContent = s.phase === 0 ? 'Ambre' : 'Azur';
     }
+  }
+
+  /** Chrono à l'écran : suit le réglage aussitôt, même au milieu d'une salle. */
+  showTimer(on: boolean): void {
+    this.time.style.display = on ? '' : 'none';
   }
 
   showControls(on: boolean): void {
