@@ -128,4 +128,42 @@ describe('pause et vitesse', () => {
     expect(session.s.total).toBeLessThanOrEqual(61);
     expect(session.assisted).toBe(true);
   });
+  it('repasser à 100 % juste avant la sortie ne compte pas pour les records ; Recommencer efface l’aide', () => {
+    const input = new InputHub();
+    let result: SessionResult | null = null;
+    const session = new Session(room, worldById(room.world), renderer, audio, input, { onFinish: (r) => (result = r) });
+    session.speed = 0.6;
+    for (let i = 0; i < 30; i++) session.frame(1000 / 60);
+    session.speed = 1;
+    expect(session.assisted).toBe(true);
+    input.play(replayInputs(room.id, false) ?? []);
+    session.restart();
+    session.speed = 0.8;
+    for (let i = 0; i < 3; i++) session.frame(1000 / 60); // au moins un pas joué à 80 %
+    session.speed = 1;
+    for (let i = 0; i < 100_000 && !result; i++) session.frame(1000 / 60);
+    expect(result).not.toBeNull();
+    expect((result as SessionResult | null)?.assisted).toBe(true);
+  });
+  it('une tentative recommencée à 100 % compte de nouveau', () => {
+    const input = new InputHub();
+    const session = new Session(room, worldById(room.world), renderer, audio, input, { onFinish() {} });
+    session.speed = 0.6;
+    session.frame(1000 / 60);
+    session.speed = 1;
+    session.restart();
+    expect(session.assisted).toBe(false);
+    for (let i = 0; i < 30; i++) session.frame(1000 / 60);
+    expect(session.assisted).toBe(false);
+  });
+  it('mettre l’Aide sans jouer un seul pas (pause) puis revenir à 100 % ne marque pas la tentative', () => {
+    const input = new InputHub();
+    const session = new Session(room, worldById(room.world), renderer, audio, input, { onFinish() {} });
+    session.paused = true;
+    session.speed = 0.6;
+    session.frame(1000 / 60);
+    session.speed = 1;
+    session.paused = false;
+    expect(session.assisted).toBe(false);
+  });
 });
