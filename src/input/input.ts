@@ -44,7 +44,8 @@ export class InputHub {
   attach(target: Window): void {
     target.addEventListener('keydown', (e) => {
       if (e.code === 'Escape' || e.code === 'KeyP') {
-        this.onPause?.();
+        // Touche tenue : la répétition du clavier ne doit pas ouvrir puis refermer la pause en boucle.
+        if (!e.repeat) this.onPause?.();
         return;
       }
       if (e.code === 'KeyR' && !e.repeat) {
@@ -54,6 +55,9 @@ export class InputHub {
       const m = KEYS[e.code];
       if (m === undefined || this.menuActive()) return;
       e.preventDefault();
+      // Répétition d'une touche enfoncée avant l'ouverture de la salle (Espace tenu pour passer
+      // l'introduction, flèche tenue dans un menu) : ignorée jusqu'au relâchement, pas de saut parasite.
+      if (e.repeat && !this.keys.has(e.code)) return;
       this.keys.add(e.code);
       this.latched |= m;
     });

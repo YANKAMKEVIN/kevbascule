@@ -121,3 +121,53 @@ describe('InputHub', () => {
     expect(pauses).toBe(2);
   });
 });
+
+describe('clavier : touches tenues et répétition', () => {
+  function clavier(): { hub: InputHub; key: (type: 'keydown' | 'keyup', code: string, repeat?: boolean) => void; menu: { on: boolean } } {
+    const listeners = new Map<string, (e: unknown) => void>();
+    const target = { addEventListener: (t: string, f: (e: unknown) => void) => listeners.set(t, f) } as unknown as Window;
+    vi.stubGlobal('navigator', { getGamepads: () => [] });
+    const hub = new InputHub();
+    const menu = { on: false };
+    hub.menuActive = () => menu.on;
+    hub.attach(target);
+    const key = (type: 'keydown' | 'keyup', code: string, repeat = false): void =>
+      listeners.get(type)?.({ code, repeat, preventDefault: () => undefined });
+    return { hub, key, menu };
+  }
+
+  it('Espace tenu pour passer l’introduction : sa répétition ne devient pas un saut (avant : Tic sautait en arrivant)', () => {
+    const { hub, key, menu } = clavier();
+    menu.on = true;
+    key('keydown', 'Space');
+    menu.on = false;
+    for (let i = 0; i < 10; i++) key('keydown', 'Space', true);
+    expect(hub.sample()).toBe(0);
+    key('keyup', 'Space');
+    key('keydown', 'Space');
+    expect(hub.sample() & IN_JUMP).toBe(IN_JUMP);
+  });
+
+  it('flèche tenue en jeu : la répétition garde la touche enfoncée', () => {
+    const { hub, key } = clavier();
+    key('keydown', 'ArrowRight');
+    key('keydown', 'ArrowRight', true);
+    expect(hub.sample()).toBe(IN_RIGHT);
+    expect(hub.sample()).toBe(IN_RIGHT);
+    key('keyup', 'ArrowRight');
+    expect(hub.sample()).toBe(0);
+  });
+
+  it('Échap ou P tenus : une seule pause (avant : la pause s’ouvrait et se refermait en boucle)', () => {
+    const { hub, key } = clavier();
+    let pauses = 0;
+    hub.onPause = () => pauses++;
+    key('keydown', 'Escape');
+    for (let i = 0; i < 12; i++) key('keydown', 'Escape', true);
+    expect(pauses).toBe(1);
+    key('keyup', 'Escape');
+    key('keydown', 'KeyP');
+    key('keydown', 'KeyP', true);
+    expect(pauses).toBe(2);
+  });
+});

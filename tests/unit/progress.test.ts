@@ -59,6 +59,19 @@ describe('progression', () => {
     expect(slower.newBest).toBe(false);
     expect(s.rooms['1-2']?.best).toBe(par - 1);
   });
+  it('chrono d’or battu en mode Aide puis sans : la médaille est bien annoncée (avant : ni badge ni son)', () => {
+    const s = defaultSave();
+    const par = parFrames('1-2');
+    // Le mode Aide ralentit le temps réel, pas le chrono de la salle : il peut passer sous le chrono d'or.
+    const aide = recordResult(s, roomById('1-2'), win(par - 10, false, true));
+    expect(aide.medal).toBe(false);
+    expect(hasMedal(s, '1-2')).toBe(false);
+    expect(totals(s).medals).toBe(0);
+    const o = recordResult(s, roomById('1-2'), win(par - 5));
+    expect(o.medal).toBe(true);
+    expect(o.newMedal).toBe(true);
+    expect(totals(s).medals).toBe(1);
+  });
   it('les totaux comptent salles, rouages et médailles', () => {
     const s = defaultSave();
     const t0 = totals(s);

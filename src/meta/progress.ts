@@ -25,10 +25,12 @@ export function isRoomUnlocked(save: SaveData, room: Room): boolean {
   return room.index === 0 || done(save, `${room.world}-${room.index}`);
 }
 
+/** Chrono d'or obtenu : meilleur temps sous le chrono d'or, en tentative sans mode Aide. */
 export function hasMedal(save: SaveData, roomId: string): boolean {
-  const best = save.rooms[roomId]?.best ?? 0;
+  const rec = save.rooms[roomId];
+  const best = rec?.best ?? 0;
   const par = parFrames(roomId);
-  return best > 0 && par > 0 && best <= par;
+  return !!rec?.clean && best > 0 && par > 0 && best <= par;
 }
 
 export interface RoomResult {
@@ -70,7 +72,7 @@ export function recordResult(save: SaveData, room: Room, r: RoomResult): RecordO
   const newGear = r.gear && !rec.gear;
   rec.gear = rec.gear || r.gear;
   save.rooms[room.id] = rec;
-  const medal = hasMedal(save, room.id) && rec.clean;
+  const medal = hasMedal(save, room.id);
   return {
     firstClear,
     newBest: newBest && !firstClear,
@@ -109,7 +111,7 @@ export function totals(save: SaveData): Totals {
         gearsTotal++;
         if (save.rooms[r.id]?.gear) gears++;
       }
-      if (hasMedal(save, r.id) && save.rooms[r.id]?.clean) medals++;
+      if (hasMedal(save, r.id)) medals++;
     }
   }
   return { rooms, roomsTotal, gears, gearsTotal, medals };
