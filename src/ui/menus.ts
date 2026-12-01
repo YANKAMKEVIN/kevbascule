@@ -27,14 +27,14 @@ export function titleScreen(save: SaveData, a: MenuActions): HTMLElement {
   const t = totals(save);
   const next = nextRoom(save);
   const started = t.rooms > 0;
+  // Un seul gros bouton d'action, sous le pouce ; le reste en boutons discrets.
   const main = h(
-    'button.btn.primary.big',
+    'button.btn.primary.big.title-main',
     {
       'data-testid': 'jouer',
       onclick: () => {
         a.sound('open');
-        if (next && started) a.play(next);
-        else if (next) a.play(next);
+        if (next) a.play(next);
         else a.worlds();
       },
     },
@@ -47,9 +47,7 @@ export function titleScreen(save: SaveData, a: MenuActions): HTMLElement {
     h(
       'div.title-panel',
       {},
-      logo(),
-      h('p.tagline', {}, "L'ascension de l'Horloge-Monde"),
-      h('div.menu', {}, main, h('button.btn', { 'data-testid': 'mondes', onclick: () => (a.sound('open'), a.worlds()) }, 'Les mondes'), h('button.btn', { 'data-testid': 'options', onclick: () => (a.sound('open'), a.options()) }, 'Options')),
+      h('div.title-head', {}, logo(), h('p.tagline', {}, "L'ascension de l'Horloge-Monde")),
       started
         ? h(
             'p.totals',
@@ -61,6 +59,13 @@ export function titleScreen(save: SaveData, a: MenuActions): HTMLElement {
             ` ${t.medals}`,
           )
         : h('p.totals.controls-hint', { 'data-testid': 'commandes' }, controlsLine()),
+      h(
+        'div.menu.title-actions',
+        {},
+        main,
+        h('button.btn.quiet', { 'data-testid': 'mondes', onclick: () => (a.sound('open'), a.worlds()) }, 'Les mondes'),
+        h('button.btn.quiet', { 'data-testid': 'options', onclick: () => (a.sound('open'), a.options()) }, 'Options'),
+      ),
     ),
     h('p.credit', {}, 'Un jeu original · Kevin Creations'),
   );

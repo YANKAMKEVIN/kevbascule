@@ -20,6 +20,8 @@ export class Hud {
   private controls: HTMLElement;
   private swapBtn: HTMLElement;
   private downBtn: HTMLElement;
+  /** Boutons tactiles par nom (data-pad) : le premier geste guidé y pose sa main. */
+  readonly pads = new Map<string, HTMLElement>();
   // Dernières valeurs affichées : on ne touche au DOM (et on n'alloue) que si elles changent.
   private lastCs = -1;
   private lastDeaths = -1;
@@ -34,7 +36,7 @@ export class Hud {
     this.gear = icon('gear', 'ico dim hud-gear');
     this.phase = h('span.hud-phase');
     const pause = h('button.btn.icon.hud-pause', { 'aria-label': 'Pause', 'data-testid': 'pause', onclick: onPause }, icon('pause'));
-    const pads = new Map<string, HTMLElement>();
+    const pads = this.pads;
     const masks = new Map<Element, InputMask>();
     const pad = (cls: string, mask: InputMask, ico: Parameters<typeof icon>[0], label: string): HTMLElement => {
       const b = h('button.pad', { class: `pad ${cls}`, 'aria-label': label, 'data-testid': cls, 'data-pad': cls }, icon(ico));

@@ -3,12 +3,14 @@ import type { Page } from '@playwright/test';
 /** Accès de test exposé par le jeu (window.__bascule). */
 export interface BasculeDebug {
   screen(): string;
-  state(): { won: boolean; gear: boolean; deaths: number; player: { x: number; y: number } } | null;
+  state(): { won: boolean; gear: boolean; deaths: number; dead: number; player: { x: number; y: number; grounded: boolean } } | null;
   room(): string | null;
   autoplay(withGear: boolean): boolean;
   turbo(n: number): number;
   goto(id: string): boolean;
-  save(): { rooms: Record<string, { best: number; gear: boolean }>; introsSeen: number[] };
+  save(): { rooms: Record<string, { best: number; gear: boolean }>; introsSeen: number[]; guideDone: boolean };
+  /** Étape du premier geste guidé affichée (avancer, sauter) ou null. */
+  guide(): string | null;
 }
 
 export const dbg = <T>(page: Page, fn: (b: BasculeDebug) => T): Promise<T> =>

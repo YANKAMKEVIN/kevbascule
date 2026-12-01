@@ -15,6 +15,7 @@ import { defaultSave, loadSave, writeSave } from '../save/save';
 import type { KeyValueStore } from '../save/save';
 import type { SaveData, Settings } from '../save/schema';
 import { clear, h } from '../ui/dom';
+import { GuideCoach } from '../ui/guide';
 import { MenuLegend } from '../ui/hints';
 import { Hud } from '../ui/hud';
 import { MenuNav } from '../ui/menunav';
@@ -47,6 +48,7 @@ export class App {
   readonly device: DeviceTracker;
   private legend = new MenuLegend();
   private legendFor: HTMLElement | null | undefined = undefined;
+  private guide: GuideCoach;
   /** Nom de l'écran affiché (lu par les tests de bout en bout). */
   screen = 'titre';
   turbo = 1;
@@ -59,6 +61,11 @@ export class App {
     const canvas = h('canvas.game');
     this.ui = h('div.ui');
     this.hud = new Hud(() => this.pause(), (m) => this.input.setTouch(m));
+    this.guide = new GuideCoach(root, (k) => this.hud.pads.get(k), () => this.save.guideDone, () => {
+      this.save.guideDone = true;
+      this.persist();
+    });
+    this.hud.el.append(this.guide.tip);
     root.append(canvas, this.hud.el, this.ui, this.legend.el, this.toast.el);
     this.device = new DeviceTracker(this.touch ? 'tactile' : 'clavier', (d) => (root.dataset.device = d));
     root.dataset.device = this.device.current;
@@ -113,6 +120,7 @@ export class App {
       this.session.frame(dt);
       this.hud.update(this.session.s);
     }
+    this.guide.update(this.session, this.screen === 'jeu');
     requestAnimationFrame(this.tick);
   }
 
@@ -281,6 +289,7 @@ export class App {
         'resultat',
         resultOverlay(room, r, out, this.save, {
           hasNext: next !== null,
+          upcoming: next,
           next: () => next && this.play(next),
           retry: () => this.play(room),
           rooms: () => this.showRooms(room.world),
@@ -359,6 +368,7 @@ export class App {
       volumes: () => this.audio.volumes,
       shake: () => this.renderer.shakeEnabled,
       saveOk: () => this.notice.ok,
+      guide: () => this.guide.step,
       roomById,
     };
   }

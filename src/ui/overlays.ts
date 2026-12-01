@@ -4,6 +4,7 @@ import { parFrames } from '../data/replays';
 import type { WorldDef } from '../data/worlds';
 import type { RecordOutcome } from '../meta/progress';
 import { totals } from '../meta/progress';
+import { nextReward, performanceLine, winTitle } from '../meta/praise';
 import { assetUrl } from '../render/assets';
 import type { SessionResult } from '../game/session';
 import type { SaveData, Settings } from '../save/schema';
@@ -45,7 +46,16 @@ export interface ResultActions {
   retry(): void;
   rooms(): void;
   hasNext: boolean;
+  /** Salle suivante ouverte (annoncée en dernier), ou null. */
+  upcoming: Room | null;
 }
+
+/** Élément d'une file d'arrivée : il apparaît 300 ms après le précédent (aucun délai en mouvement réduit). */
+const queued = <T extends HTMLElement>(i: number, el: T): T => {
+  el.classList.add('queued');
+  el.style.setProperty('--i', String(i));
+  return el;
+};
 
 export function resultOverlay(room: Room, r: SessionResult, out: RecordOutcome, save: SaveData, a: ResultActions): HTMLElement {
   const rec = save.rooms[room.id];
@@ -62,11 +72,14 @@ export function resultOverlay(room: Room, r: SessionResult, out: RecordOutcome, 
   if (out.newMedal) badges.push("Chrono d'or !");
   if (out.unlockedHidden) badges.push('Face cachée ouverte');
   if (out.unlockedWorld) badges.push(`Monde ${out.unlockedWorld} ouvert`);
-  return modal(
-    h('h2', {}, 'Salle terminée'),
-    h('p.sub', {}, `${room.id} · ${room.name}`),
-    badges.length ? h('div.badges', {}, ...badges.map((b) => h('span.badge', {}, b))) : null,
-    h('div.stats', {}, ...lines),
+  let i = 0;
+  const panel = modal(
+    queued(i, h('h2', { 'data-testid': 'titre-fin' }, winTitle(room.id, r, out.medal))),
+    queued(i++, h('p.sub', {}, `${room.id} · ${room.name}`)),
+    queued(i++, h('p.feat', { 'data-testid': 'exploit' }, performanceLine(r, par))),
+    badges.length ? queued(i++, h('div.badges', {}, ...badges.map((b) => h('span.badge', {}, b)))) : null,
+    queued(i++, h('div.stats', {}, ...lines)),
+    queued(i++, h('p.reward', { 'data-testid': 'recompense' }, nextReward(save, room, out, a.upcoming))),
     h(
       'div.menu.row',
       {},
@@ -75,6 +88,8 @@ export function resultOverlay(room: Room, r: SessionResult, out: RecordOutcome, 
       a.hasNext ? h('button.btn.primary', { 'data-testid': 'suivante', onclick: a.next }, 'Suivante') : null,
     ),
   );
+  panel.classList.add('result');
+  return panel;
 }
 
 export function introOverlay(world: WorldDef, onGo: () => void): HTMLElement {

@@ -132,7 +132,11 @@ function drawOneWay(ctx: CanvasRenderingContext2D, x: number, y: number, edge: s
   ctx.fillRect(px + 6.2, py + 2.2, 0.8, 1.6);
 }
 
-function drawPhaseBlock(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, on: boolean): void {
+/**
+ * Bloc d'Ambre ou d'Azur. La couleur n'est jamais seule à dire lequel : l'Ambre porte une barre
+ * en biais, l'Azur un anneau (visible aussi en pointillés, quand le bloc est absent).
+ */
+function drawPhaseBlock(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, on: boolean, motif: 'barre' | 'anneau'): void {
   const px = x * TILE;
   const py = y * TILE;
   if (on) {
@@ -145,11 +149,13 @@ function drawPhaseBlock(ctx: CanvasRenderingContext2D, x: number, y: number, col
     ctx.fillRect(px + 0.6, py + 0.6, TILE - 1.2, TILE - 1.2);
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.fillRect(px + 1.2, py + 1.2, TILE - 2.4, 0.6);
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-    ctx.lineWidth = 0.4;
+    ctx.strokeStyle = motif === 'barre' ? 'rgba(255,255,255,0.25)' : 'rgba(16,20,42,0.55)';
+    ctx.lineWidth = motif === 'barre' ? 0.4 : 0.7;
     ctx.beginPath();
-    ctx.moveTo(px + 2, py + 6);
-    ctx.lineTo(px + 6, py + 2);
+    if (motif === 'barre') {
+      ctx.moveTo(px + 2, py + 6);
+      ctx.lineTo(px + 6, py + 2);
+    } else ctx.arc(px + 4, py + 4.2, 1.7, 0, Math.PI * 2);
     ctx.stroke();
   } else {
     ctx.fillStyle = hexA(color, 0.07);
@@ -159,6 +165,13 @@ function drawPhaseBlock(ctx: CanvasRenderingContext2D, x: number, y: number, col
     ctx.setLineDash([1.2, 1]);
     ctx.strokeRect(px + 0.9, py + 0.9, TILE - 1.8, TILE - 1.8);
     ctx.setLineDash([]);
+    ctx.lineWidth = 0.45;
+    ctx.beginPath();
+    if (motif === 'barre') {
+      ctx.moveTo(px + 2.6, py + 5.4);
+      ctx.lineTo(px + 5.4, py + 2.6);
+    } else ctx.arc(px + 4, py + 4, 1.4, 0, Math.PI * 2);
+    ctx.stroke();
   }
 }
 
@@ -175,11 +188,11 @@ export function buildLayers(room: Room, world: WorldDef, px: number): TileLayers
       if (t >= Tile.SpikeUp && t <= Tile.SpikeRight) drawSpike(s, t, x, y, world.palette.accent);
       else if (t === Tile.OneWay) drawOneWay(s, x, y, world.palette.solidEdge);
       else if (t === Tile.Amber) {
-        drawPhaseBlock(a1, x, y, AMBER, true);
-        drawPhaseBlock(a0, x, y, AMBER, false);
+        drawPhaseBlock(a1, x, y, AMBER, true, 'barre');
+        drawPhaseBlock(a0, x, y, AMBER, false, 'barre');
       } else if (t === Tile.Azure) {
-        drawPhaseBlock(z1, x, y, AZURE, true);
-        drawPhaseBlock(z0, x, y, AZURE, false);
+        drawPhaseBlock(z1, x, y, AZURE, true, 'anneau');
+        drawPhaseBlock(z0, x, y, AZURE, false, 'anneau');
       }
     }
   }

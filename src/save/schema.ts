@@ -1,4 +1,4 @@
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface Settings {
   music: number;
@@ -32,6 +32,8 @@ export interface SaveData {
   /** Mondes dont l'introduction a déjà été montrée. */
   introsSeen: number[];
   endingSeen: boolean;
+  /** Premier geste guidé (main fantôme de la salle 1-1) terminé : il ne revient plus. */
+  guideDone: boolean;
   /** Nombre de sauvegardes écrites (diagnostic). */
   writes: number;
 }

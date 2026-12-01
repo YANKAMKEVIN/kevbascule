@@ -28,6 +28,7 @@ export function defaultSave(): SaveData {
     stats: { deaths: 0, jumps: 0, swaps: 0, frames: 0 },
     introsSeen: [],
     endingSeen: false,
+    guideDone: false,
     writes: 0,
   };
 }
@@ -44,6 +45,11 @@ export const MIGRATIONS: Record<number, Migration> = {
     }
     const off = v1.sound === false;
     return { ...defaultSave(), rooms, settings: { ...DEFAULT_SETTINGS, music: off ? 0 : DEFAULT_SETTINGS.music, sfx: off ? 0 : DEFAULT_SETTINGS.sfx } };
+  },
+  // v3 : premier geste guidé. Un joueur qui a déjà franchi une salle sait avancer et sauter : pas de main fantôme.
+  2: (raw) => {
+    const played = raw.rooms !== null && typeof raw.rooms === 'object' && Object.keys(raw.rooms).length > 0;
+    return { ...raw, guideDone: played };
   },
 };
 
@@ -100,6 +106,7 @@ export function sanitize(raw: Record<string, unknown>): SaveData {
   };
   out.introsSeen = Array.isArray(raw.introsSeen) ? (raw.introsSeen as unknown[]).filter((n): n is number => typeof n === 'number' && n >= 1 && n <= 8) : [];
   out.endingSeen = raw.endingSeen === true;
+  out.guideDone = raw.guideDone === true;
   out.writes = Math.round(num(raw.writes, 0, Number.MAX_SAFE_INTEGER, 0));
   return out;
 }
