@@ -48,7 +48,7 @@ canvas.game { position: absolute; inset: 0; display: block; }
 .logo-b { background: linear-gradient(180deg, #c9f3ff, var(--azure) 60%, #2a7fb8); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .tagline { margin: -0.4rem 0 0.4rem; font: 600 1.05rem var(--serif); color: #f1dcb0; font-style: italic; opacity: 0.9; }
 .totals { font-size: 0.9rem; color: var(--muted); margin: 0; }
-.credit { position: absolute; right: 18px; bottom: 12px; margin: 0; font-size: 0.75rem; color: rgba(246,234,210,0.5); }
+.credit { position: absolute; right: 18px; bottom: 12px; margin: 0; font-size: 0.75rem; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* Mondes */
@@ -102,8 +102,8 @@ canvas.game { position: absolute; inset: 0; display: block; }
 .intro-card h2 { font: 800 clamp(1.8rem, 5vw, 2.8rem) var(--serif); margin: 0; }
 .intro-num { margin: 0; color: var(--accent, var(--amber)); text-transform: uppercase; letter-spacing: 0.2em; font-weight: 700; font-size: 0.85rem; }
 .intro-mech { color: var(--accent, var(--amber)); font-weight: 700; }
-.tap { color: var(--muted); font-size: 0.85rem; animation: blink 1.6s infinite; }
-@keyframes blink { 50% { opacity: 0.35; } }
+.tap { color: var(--cream); font-size: 0.9rem; font-weight: 700; animation: blink 1.6s infinite; }
+@keyframes blink { 50% { opacity: 0.72; } }
 
 /* HUD */
 .hud { position: absolute; inset: 0; pointer-events: none; display: none; }
@@ -112,7 +112,7 @@ canvas.game { position: absolute; inset: 0; display: block; }
 .portrait .hud-bar { top: max(8px, env(safe-area-inset-top)); }
 .hud-title { font: 700 0.95rem var(--serif); text-shadow: 0 2px 8px rgba(0,0,0,0.9); opacity: 0; }
 .hud-title.fade { animation: titlefade 3.2s ease-out forwards; }
-@keyframes titlefade { 0% { opacity: 0; transform: translateY(-4px); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0.35; } }
+@keyframes titlefade { 0% { opacity: 0; transform: translateY(-4px); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
 .hud-right { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,0.9); font-size: 0.9rem; }
 .hud-pause { pointer-events: auto; width: 2.2em; height: 2.2em; background: rgba(16,20,42,0.6); }
 .hud-phase { font-size: 0.75rem; padding: 2px 8px; border-radius: 99px; color: var(--ink); }
