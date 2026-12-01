@@ -1,6 +1,6 @@
 {
   "name": "kevbascule",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Bascule : plateformer de précision original, 80+ salles, jouable au doigt et au clavier.",
   "scripts": {
     "dev": "vite",
