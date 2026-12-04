@@ -1,0 +1,75 @@
+/* Écran titre : une montre de gousset posée devant la peinture. Le menu est sur son cadran : I, II, III. */
+.screen { position: absolute; inset: 0; overflow-y: auto; padding: max(18px, env(safe-area-inset-top)) calc(18px + var(--safe-r)) calc(18px + var(--safe-b)) calc(18px + var(--safe-l)); }
+.title { background: var(--art) center / cover no-repeat, var(--acier); display: flex; align-items: center; justify-content: center; }
+.title-glow { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18, 22, 28, 0.2) 0%, rgba(18, 22, 28, 0.82) 55%, rgba(18, 22, 28, 0.94) 100%); }
+.title-panel { position: relative; display: flex; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 72px); width: 100%; animation: rise 0.8s ease-out; }
+.title-side { display: flex; flex-direction: column; gap: 0.9rem; width: min(380px, 46vw); }
+.title-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.title-main { grid-column: 1 / -1; min-height: 58px; }
+.tagline { margin: 0; font: 400 1.15rem/1.25 var(--titre); letter-spacing: 0.06em; color: var(--email); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
+.totals { font-size: 0.9rem; color: var(--gris-clair); margin: 0; }
+.title .totals { order: 3; color: #d6dbe2; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
+.credit { position: absolute; right: 18px; bottom: 12px; margin: 0; font-size: 0.75rem; }
+#app .title .credit { color: rgba(243, 237, 220, 0.88); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
+
+/* Une heure du cadran par entrée : le chiffre romain dans son médaillon, à gauche du cartouche. */
+.btn.heure { justify-content: flex-start; padding-left: 62px; text-align: left; }
+.btn.heure::after { content: attr(data-heure); position: absolute; left: 16px; top: 50%; width: 34px; height: 34px; margin-top: -17px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 400 0.95rem/1 var(--titre); letter-spacing: 0; color: var(--email-bleu); background: var(--email); box-shadow: inset 0 0 0 1px var(--laiton); transition: transform 0.25s; }
+.btn.heure.primary::after { color: var(--email); background: var(--email-bleu); }
+.btn.quiet.heure { padding-left: 46px; padding-right: 8px; font-size: 1rem; letter-spacing: 0.03em; white-space: nowrap; }
+.btn.quiet.heure::after { left: 10px; width: 28px; height: 28px; margin-top: -14px; font-size: 0.8rem; }
+/* L'entrée amenée sous l'index : son médaillon grossit, un index de laiton pointe vers elle. */
+.btn.heure.a-l-heure::after { transform: scale(1.12); box-shadow: inset 0 0 0 1px var(--laiton), 0 0 0 2px var(--laiton); }
+
+/* La montre : couronne de remontoir et bélière en haut, boîtier, cadran d'émail. */
+.montre { --d: min(68vh, 38vw, 420px); position: relative; flex: none; width: var(--d); padding-top: 44px; }
+.couronne { position: absolute; top: 0; left: 50%; width: 60px; height: 48px; margin-left: -30px; padding: 0; border: 0; background: none; cursor: pointer; }
+.couronne-anneau { position: absolute; left: 50%; top: 0; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; border: 3px solid var(--laiton); box-shadow: inset 0 0 0 1px var(--acier), 0 0 0 1px var(--acier); }
+.couronne-molette { position: absolute; left: 50%; top: 22px; width: 36px; height: 18px; margin-left: -18px; border-radius: 3px; overflow: hidden; background: var(--laiton-fonce); box-shadow: 0 0 0 1.5px var(--acier); }
+.couronne-molette::before { content: ''; position: absolute; inset: 0 -8px; background: repeating-linear-gradient(90deg, var(--laiton) 0 3px, var(--laiton-fonce) 3px 4px); transition: transform 0.3s ease-out; }
+.couronne.cran .couronne-molette::before { transform: translateX(8px); }
+.couronne::after { content: ''; position: absolute; left: 50%; top: 40px; width: 16px; height: 6px; margin-left: -8px; background: var(--laiton-fonce); box-shadow: 0 0 0 1.5px var(--acier); }
+.cadran { position: relative; width: var(--d); height: var(--d); border-radius: 50%; background: radial-gradient(circle at 34% 26%, #fffdf3 0%, var(--email) 38%, var(--email-ombre) 100%); box-shadow: 0 0 0 2px var(--acier), 0 0 0 5px var(--laiton), 0 0 0 7px var(--acier), 0 16px 34px rgba(0, 0, 0, 0.55); }
+.cadran-disque { position: absolute; inset: 0; pointer-events: none; transition: transform 0.9s cubic-bezier(0.3, 1.35, 0.5, 1); }
+.cadran-tour { display: block; width: 100%; height: 100%; }
+.c-filet { fill: none; stroke: var(--email-bleu); stroke-width: 0.7; }
+.c-minute { stroke: var(--email-bleu); stroke-width: 0.6; }
+.c-cinq { stroke: var(--acier); stroke-width: 1.5; }
+.c-heure { font: 400 19px var(--titre); text-anchor: middle; fill: var(--gris-acier); }
+.c-heure.c-menu { fill: var(--email-bleu); font-size: 22px; }
+/* Index fixe à midi : un triangle d'acier bleui qui désigne l'heure choisie. */
+.cadran-index { position: absolute; left: 50%; top: -1px; width: 0; height: 0; margin-left: calc(var(--d) * -0.03); border: solid transparent; border-width: calc(var(--d) * 0.055) calc(var(--d) * 0.03) 0; border-top-color: var(--acier); }
+.cadran-centre { position: absolute; inset: 24%; border-radius: 50%; box-shadow: 0 0 0 1px var(--laiton-fonce), 0 0 0 3px var(--email), 0 0 0 4px var(--email-bleu); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.logo { margin: 0; font: 400 calc(var(--d) * 0.108) / 1 var(--titre); letter-spacing: 0.02em; color: var(--email-bleu); }
+.cadran-devise { margin: calc(var(--d) * 0.012) 0 calc(var(--d) * 0.02); font: 700 max(9px, calc(var(--d) * 0.03)) / 1 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; color: var(--gris-acier); }
+.petite-seconde { position: relative; width: calc(var(--d) * 0.17); height: calc(var(--d) * 0.17); }
+.petite-seconde svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.petite-seconde .c-filet { stroke-width: 2; }
+.petite-seconde .c-minute { stroke-width: 2; }
+.petite-seconde .c-cinq { stroke-width: 3.5; }
+/* Mouvement signature : la trotteuse avance par à-coups, une seconde à la fois. */
+.trotteuse { fill: var(--email-bleu); animation: trotteuse 60s steps(60) infinite; }
+@keyframes trotteuse { to { transform: rotate(360deg); } }
+
+/* Téléphone debout : la montre en haut, l'heure I (bouton principal) centrée à 75 % de la hauteur, sous le pouce. */
+@media (orientation: portrait) {
+  .title { display: block; }
+  .title-glow { background: linear-gradient(180deg, rgba(18, 22, 28, 0.55) 0%, rgba(18, 22, 28, 0.3) 22%, rgba(18, 22, 28, 0.78) 52%, rgba(18, 22, 28, 0.97) 72%); }
+  .title-panel { position: absolute; inset: 0; flex-direction: column; justify-content: flex-start; gap: 0; padding-top: calc(max(18px, env(safe-area-inset-top)) + 4vh); }
+  .montre { --d: min(84vw, 40vh, 420px); }
+  .title-side { display: contents; }
+  .tagline { margin-top: 2.4vh; text-align: center; padding: 0 20px; }
+  .title .totals { margin-top: 0.5rem; text-align: center; padding: 0 24px; }
+  .title-actions { position: absolute; top: calc(75% - 29px); left: 50%; width: min(320px, calc(100% - 48px)); transform: translateX(-50%); }
+  #app .title .credit { top: max(8px, env(safe-area-inset-top)); bottom: auto; left: 0; right: 0; text-align: center; }
+}
+@media (max-height: 430px) {
+  .title-side { gap: 0.55rem; }
+  .tagline { font-size: 1rem; }
+  .montre { --d: min(64vh, 36vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trotteuse { animation: none; }
+  .cadran-disque, .couronne-molette::before, .btn.heure::after { transition: none; }
+  .title-panel { animation: none; }
+}

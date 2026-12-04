@@ -1,0 +1,39 @@
+/* Mondes et salles : la peinture reste derrière, chaque monde et chaque salle est une heure d'émail. */
+.worlds, .rooms { background: linear-gradient(180deg, rgba(18, 22, 28, 0.72), rgba(18, 22, 28, 0.95) 60%), var(--art) center / cover, var(--acier); }
+.bar { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1rem; }
+.bar h2 { flex: 1; min-width: 0; font: 400 clamp(1.35rem, 3.4vw, 2rem) / 1.15 var(--titre); letter-spacing: 0.04em; margin: 0; color: var(--email); }
+.bar-num { display: inline-flex; align-items: center; justify-content: center; min-width: 1.7em; height: 1.7em; padding: 0 0.3em; margin-right: 0.2em; border-radius: 99px; font-size: 0.8em; vertical-align: 0.1em; color: var(--email-bleu); background: var(--email); box-shadow: inset 0 0 0 2px var(--email), inset 0 0 0 3px var(--email-bleu); }
+.world-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+/* Carte de monde : la peinture en haut, sa plaque d'émail en bas, l'heure du monde dans un médaillon. */
+.world-card { position: relative; min-height: 148px; border: 0; border-radius: 3px; padding: 0; background: var(--art) center 30% / cover, var(--acier-2); color: var(--acier); text-align: left; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; overflow: hidden; box-shadow: 0 0 0 1px var(--acier), 0 0 0 2px rgba(201, 162, 39, 0.7), 0 10px 22px rgba(0, 0, 0, 0.4); transition: transform 0.15s; font-family: var(--sans); }
+.world-card:hover { transform: translateY(-2px); }
+.world-card.locked { filter: grayscale(0.85) brightness(0.72); cursor: default; }
+.world-num { position: absolute; top: 8px; left: 10px; min-width: 42px; height: 42px; padding: 0 6px; border-radius: 21px; display: flex; align-items: center; justify-content: center; font: 400 1.15rem/1 var(--titre); color: var(--email-bleu); background: var(--email); box-shadow: inset 0 0 0 2px var(--email), inset 0 0 0 3px var(--email-bleu), 0 2px 6px rgba(0, 0, 0, 0.5); }
+.world-plaque { display: flex; flex-direction: column; gap: 1px; padding: 8px 12px 9px; background: var(--email); border-top: 3px solid var(--accent); }
+.world-name { font: 400 1.08rem/1.2 var(--titre); letter-spacing: 0.03em; color: var(--email-bleu); }
+.world-mech { font-size: 0.82rem; color: var(--gris-acier); }
+.world-stats { font-size: 0.82rem; font-weight: 700; color: var(--acier); margin-top: 2px; }
+.world-card .lock { position: absolute; top: 14px; right: 12px; width: 1.6em; height: 1.6em; color: var(--email); }
+.world-plaque .ico.gold, .room-tile .ico.gold, .panel .ico.gold { color: var(--laiton-fonce); }
+.world-plaque .ico.dim, .room-tile .ico.dim, .panel .ico.dim { color: rgba(18, 22, 28, 0.3); }
+
+/* Salles : des index d'émail numérotés en chiffres romains. */
+.world-intro { max-width: 640px; color: var(--email); margin: -0.2rem 0 1rem; font: 400 1rem/1.4 var(--sans); }
+.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-width: 980px; }
+.room-tile { --fond: var(--email); --coin: 7px; position: relative; color: var(--acier); padding: 10px 14px; min-height: 88px; text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font-family: var(--sans); transition: transform 0.12s; }
+.room-tile:hover { transform: translateY(-2px); }
+.room-tile.done .room-num { color: var(--email); background: var(--email-bleu); }
+.room-tile.locked { --fond: var(--email-ombre); opacity: 0.7; cursor: default; }
+.room-tile.hidden-room { --fond: var(--email-bleu); color: var(--email); }
+.room-tile.hidden-room .room-num { color: var(--email-bleu); background: var(--email); }
+.room-tile.hidden-room .room-meta { color: var(--email); }
+.room-num { align-self: flex-start; min-width: 2em; padding: 0.18em 0.45em; text-align: center; font: 400 1.15rem/1 var(--titre); color: var(--email-bleu); box-shadow: inset 0 0 0 1px var(--email-bleu); border-radius: 99px; }
+.room-name { font-size: 0.88rem; font-weight: 700; line-height: 1.2; }
+.room-meta { display: flex; gap: 6px; align-items: center; font-size: 0.8rem; font-weight: 700; color: var(--gris-acier); margin-top: auto; font-variant-numeric: tabular-nums; }
+.world-foot { color: var(--gris-clair); font-size: 0.85rem; margin-top: 1rem; }
+
+@media (max-height: 430px) {
+  .world-card { min-height: 118px; }
+  .world-plaque { padding: 5px 12px 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .world-card, .room-tile { transition: none; } }

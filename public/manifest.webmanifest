@@ -5,7 +5,7 @@
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#10142a",
-  "theme_color": "#10142a",
+  "background_color": "#12161c",
+  "theme_color": "#12161c",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "assets/tic.png", "sizes": "96x96", "type": "image/png" }]
 }

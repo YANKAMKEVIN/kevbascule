@@ -1,0 +1,9 @@
+/* Federo (Olexa Volochay, Cyreal) : police de titre du jeu, licence SIL OFL 1.1 (node_modules/@fontsource/federo/LICENSE).
+   Embarquée dans le jeu (hors ligne, appli) : woff2 seulement, sous-ensemble latin, le seul que la police publie. */
+@font-face {
+  font-family: 'Federo';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/federo/files/federo-latin-400-normal.woff2') format('woff2');
+}

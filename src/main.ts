@@ -1,8 +1,11 @@
-import '@fontsource/fraunces/600.css';
-import '@fontsource/fraunces/800.css';
 import '@fontsource/nunito/400.css';
 import '@fontsource/nunito/700.css';
+import './ui/police.css';
 import './ui/styles.css';
+import './ui/cadran.css';
+import './ui/ecrans.css';
+import './ui/fenetres.css';
+import './ui/hud.css';
 import './ui/grille.css';
 import { App } from './game/app';
 import type { KeyValueStore } from './save/save';

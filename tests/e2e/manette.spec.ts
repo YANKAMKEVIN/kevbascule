@@ -36,10 +36,18 @@ test('menus à la manette : croix pour choisir, A pour valider, B pour revenir',
   await expect.poll(() => screen(page)).toBe('mondes');
   await press(page, 'B');
   await expect.poll(() => screen(page)).toBe('titre');
-  // Options : la croix descend jusqu'à « Fermer », B referme.
+  // Options : l'heure III est à droite de l'heure II, sous l'heure I ; A l'ouvre, le curseur arrive sur « Fermer », B referme.
+  // De retour au titre, le curseur est déjà sur l'heure I.
+  await expect.poll(() => focused(page)).toBe('jouer');
   await press(page, 'bas');
+  await expect.poll(() => focused(page)).toBe('mondes');
+  await press(page, 'droite');
+  await expect.poll(() => focused(page)).toBe('options');
+  // Remonter d'un cran ramène à l'heure I.
+  await press(page, 'haut');
+  await expect.poll(() => focused(page)).toBe('jouer');
   await press(page, 'bas');
-  await press(page, 'bas');
+  await press(page, 'droite');
   await expect.poll(() => focused(page)).toBe('options');
   await press(page, 'A');
   await expect.poll(() => screen(page)).toBe('options');

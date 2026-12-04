@@ -10,6 +10,7 @@ import type { SessionResult } from '../game/session';
 import type { SaveData, Settings } from '../save/schema';
 import { h, icon } from './dom';
 import { controlsLine, startPrompt } from './hints';
+import { romain } from './romain';
 
 export function modal(...children: (HTMLElement | null)[]): HTMLElement {
   return h('div.overlay', {}, h('div.panel', {}, ...children));
@@ -61,11 +62,11 @@ export function resultOverlay(room: Room, r: SessionResult, out: RecordOutcome, 
   const rec = save.rooms[room.id];
   const par = parFrames(room.id);
   const lines: HTMLElement[] = [
-    h('div.stat', {}, icon('clock'), h('span', {}, 'Temps'), h('b', {}, formatTime(r.frames))),
-    h('div.stat', {}, icon('skull'), h('span', {}, 'Chutes'), h('b', {}, String(r.deaths))),
+    h('div.stat', {}, icon('clock'), h('span', {}, 'Temps'), h('b.guichet', {}, formatTime(r.frames))),
+    h('div.stat', {}, icon('skull'), h('span', {}, 'Chutes'), h('b.guichet', {}, String(r.deaths))),
   ];
   if (room.gear) lines.push(h('div.stat', {}, icon('gear', `ico ${r.gear ? 'gold' : 'dim'}`), h('span', {}, "Rouage d'or"), h('b', {}, r.gear ? 'Rapporté !' : rec?.gear ? 'Déjà obtenu' : 'Pas cette fois')));
-  if (par > 0) lines.push(h('div.stat', {}, icon('medal', `ico ${out.medal ? 'gold' : 'dim'}`), h('span', {}, "Chrono d'or"), h('b', {}, r.assisted ? 'Mode Aide' : `${formatTime(par)}${out.medal ? ' ✓' : ''}`)));
+  if (par > 0) lines.push(h('div.stat', {}, icon('medal', `ico ${out.medal ? 'gold' : 'dim'}`), h('span', {}, "Chrono d'or"), h('b.guichet', {}, r.assisted ? 'Mode Aide' : `${formatTime(par)}${out.medal ? ' ✓' : ''}`)));
   const badges: string[] = [];
   if (out.newBest) badges.push('Nouveau record');
   if (out.newGear) badges.push("Rouage d'or !");
@@ -96,7 +97,7 @@ export function introOverlay(world: WorldDef, onGo: () => void): HTMLElement {
   const el = h(
     'div.overlay.intro',
     { 'data-testid': 'intro', role: 'button', tabindex: '0', 'data-nav-back': true, 'data-nav-label': 'Commencer', 'data-nav-default': true, style: `--art:url(${assetUrl(`${world.art}.webp`)});--accent:${world.palette.accent}`, onclick: onGo },
-    h('div.intro-card', {}, h('p.intro-num', {}, `Monde ${world.id}`), h('h2', {}, world.name), h('p', {}, world.intro), h('p.intro-mech', {}, world.mechanic), h('p.tap', {}, startPrompt())),
+    h('div.intro-card', {}, h('p.intro-num', {}, h('span.sr', {}, `Monde ${world.id}`), h('span', { 'aria-hidden': 'true' }, `Monde ${romain(world.id)}`)), h('h2', {}, world.name), h('p', {}, world.intro), h('p.intro-mech', {}, world.mechanic), h('p.tap', {}, startPrompt())),
   );
   return el;
 }

@@ -41,7 +41,7 @@ export const ICON = {
   right: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m8.5 4 8 8-8 8-1.8-1.8 6.2-6.2-6.2-6.2z"/></svg>',
   down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m4 8.5 8 8 8-8-1.8-1.8-6.2 6.2-6.2-6.2z"/></svg>',
   jump: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 4 12h5v8h6v-8h5z"/></svg>',
-  swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb547" d="M12 2a10 10 0 0 0 0 20Z"/><path fill="#4cc9f0" d="M12 2a10 10 0 0 1 0 20Z"/><circle cx="12" cy="12" r="3.2" fill="#10142a"/></svg>',
+  swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb547" d="M12 2a10 10 0 0 0 0 20Z"/><path fill="#4cc9f0" d="M12 2a10 10 0 0 1 0 20Z"/><circle cx="12" cy="12" r="3.2" fill="#12161c"/></svg>',
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>',
   ghost: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7v13l3-2 2 2 2-2 2 2 2-2 3 2V9a7 7 0 0 0-7-7Zm-2.5 6.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/></svg>',
 };
