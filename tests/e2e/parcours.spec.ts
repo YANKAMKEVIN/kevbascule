@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 test('parcours joueur : menu, intro, commandes tactiles, pause, démonstration, fin de salle, sauvegarde', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await expect(page.getByTestId('jouer')).toHaveText('Jouer');
+  await expect(page.getByTestId('jouer')).toHaveText('Remonter');
   await page.getByTestId('mondes').click();
   await expect(page.getByTestId('monde-1')).toHaveAttribute('aria-disabled', 'false');
   await expect(page.getByTestId('monde-2')).toHaveAttribute('aria-disabled', 'true');
@@ -50,7 +50,7 @@ test('parcours joueur : menu, intro, commandes tactiles, pause, démonstration, 
   expect(rec?.gear).toBe(true);
 
   await page.reload();
-  await expect(page.getByTestId('jouer')).toContainText('Continuer · 1-2');
+  await expect(page.getByTestId('jouer')).toContainText('Remonter · 1-2');
   await page.getByTestId('options').click();
   await expect(page.getByTestId('fermer')).toBeVisible();
   await page.getByTestId('fermer').click();

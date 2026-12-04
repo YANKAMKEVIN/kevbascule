@@ -6,7 +6,7 @@ import { TouchPads } from '../input/touchpads';
 import type { SimState } from '../sim/state';
 import { h, icon } from './dom';
 
-/** Bandeau du haut (salle, chrono, chutes, rouage) et commandes tactiles. */
+/** Bandeau du haut façon horlogerie (guichets du chrono et des chutes, réserve de phase, poussoir de pause) et commandes tactiles. */
 export class Hud {
   readonly el: HTMLElement;
   /** Doigts posés sur les boutons tactiles (suivi multi-doigts, glissé d'un bouton à l'autre). */
@@ -30,9 +30,9 @@ export class Hud {
 
   constructor(onPause: () => void, setTouch: (mask: InputMask) => void) {
     this.title = h('div.hud-title');
-    this.time = h('span.hud-time');
+    this.time = h('span.hud-time.guichet');
     this.deathCount = document.createTextNode(' 0');
-    this.deaths = h('span.hud-deaths', {}, icon('skull'), this.deathCount);
+    this.deaths = h('span.hud-deaths.guichet', {}, icon('skull'), this.deathCount);
     this.gear = icon('gear', 'ico dim hud-gear');
     this.phase = h('span.hud-phase');
     const pause = h('button.btn.icon.hud-pause', { 'aria-label': 'Pause', 'data-testid': 'pause', onclick: onPause }, icon('pause'));

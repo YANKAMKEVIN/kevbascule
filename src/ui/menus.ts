@@ -4,11 +4,14 @@ import { roomsOfWorld } from '../data/levels';
 import type { Room } from '../data/room';
 import { parFrames } from '../data/replays';
 import { WORLDS } from '../data/worlds';
+import { mainLabel, TITLE_ENTRIES } from '../meta/menu';
 import { done, gearsInWorld, hasMedal, isRoomUnlocked, isWorldUnlocked, nextRoom, totals } from '../meta/progress';
 import { assetUrl } from '../render/assets';
 import type { SaveData } from '../save/schema';
+import { cadran } from './cadran';
 import { h, icon } from './dom';
 import { controlsLine } from './hints';
+import { romain } from './romain';
 
 export interface MenuActions {
   play(room: Room): void;
@@ -19,27 +22,29 @@ export interface MenuActions {
   sound(name: 'click' | 'open' | 'back' | 'deny'): void;
 }
 
-function logo(): HTMLElement {
-  return h('h1.logo', {}, h('span.logo-a', {}, 'Bas'), h('span.logo-b', {}, 'cule'));
+/** Chiffre romain décoratif, doublé d'un texte lu par les lecteurs d'écran (« Monde 4 : »). */
+function numeral(cls: string, n: number, lu: string): HTMLElement[] {
+  return [h('span.sr', {}, lu), h('span', { class: cls, 'aria-hidden': 'true' }, romain(n))];
 }
 
 export function titleScreen(save: SaveData, a: MenuActions): HTMLElement {
   const t = totals(save);
   const next = nextRoom(save);
   const started = t.rooms > 0;
-  // Un seul gros bouton d'action, sous le pouce ; le reste en boutons discrets.
-  const main = h(
-    'button.btn.primary.big.title-main',
-    {
-      'data-testid': 'jouer',
-      onclick: () => {
-        a.sound('open');
-        if (next) a.play(next);
-        else a.worlds();
-      },
-    },
-    started ? (next ? `Continuer · ${next.id}` : 'Rejouer') : 'Jouer',
+  // Une heure du cadran par entrée ; la première (I), seule en émail blanc, reste sous le pouce.
+  const run = [
+    (): void => (next ? a.play(next) : a.worlds()),
+    (): void => a.worlds(),
+    (): void => a.options(),
+  ];
+  const entrees = TITLE_ENTRIES.map((e, i) =>
+    h(
+      i === 0 ? 'button.btn.primary.big.title-main.heure' : 'button.btn.quiet.heure',
+      { 'data-testid': e.id, 'data-heure': romain(i + 1), onclick: () => (a.sound('open'), run[i]?.()) },
+      i === 0 ? mainLabel(started, next?.id ?? null) : e.label,
+    ),
   );
+  const montre = cadran(h('h1.logo', {}, 'Bascule'), entrees, () => a.sound('click'));
   return h(
     'section.screen.title',
     { style: `--art:url(${assetUrl('titre.webp')})` },
@@ -47,24 +52,23 @@ export function titleScreen(save: SaveData, a: MenuActions): HTMLElement {
     h(
       'div.title-panel',
       {},
-      h('div.title-head', {}, logo(), h('p.tagline', {}, "L'ascension de l'Horloge-Monde")),
-      started
-        ? h(
-            'p.totals',
-            {},
-            `${t.rooms}/${t.roomsTotal} salles · `,
-            icon('gear', 'ico gold'),
-            ` ${t.gears}/${t.gearsTotal} · `,
-            icon('medal', 'ico gold'),
-            ` ${t.medals}`,
-          )
-        : h('p.totals.controls-hint', { 'data-testid': 'commandes' }, controlsLine()),
+      montre.el,
       h(
-        'div.menu.title-actions',
+        'div.title-side',
         {},
-        main,
-        h('button.btn.quiet', { 'data-testid': 'mondes', onclick: () => (a.sound('open'), a.worlds()) }, 'Les mondes'),
-        h('button.btn.quiet', { 'data-testid': 'options', onclick: () => (a.sound('open'), a.options()) }, 'Options'),
+        h('p.tagline', {}, "L'ascension de l'Horloge-Monde"),
+        started
+          ? h(
+              'p.totals',
+              {},
+              `${t.rooms}/${t.roomsTotal} salles · `,
+              icon('gear', 'ico gold'),
+              ` ${t.gears}/${t.gearsTotal} · `,
+              icon('medal', 'ico gold'),
+              ` ${t.medals}`,
+            )
+          : h('p.totals.controls-hint', { 'data-testid': 'commandes' }, controlsLine()),
+        h('div.menu.title-actions', {}, ...entrees),
       ),
     ),
     h('p.credit', {}, 'Un jeu original · Kevin Creations'),
@@ -93,17 +97,20 @@ export function worldsScreen(save: SaveData, a: MenuActions): HTMLElement {
           a.rooms(w.id);
         },
       },
-      h('span.world-num', {}, String(w.id)),
-      h('span.world-name', {}, w.name),
-      h('span.world-mech', {}, open ? w.mechanic : 'Termine le monde précédent'),
-      open
-        ? h('span.world-stats', {}, `${cleared}/${rooms.length}`, ' · ', icon('gear', 'ico gold'), ` ${g.got}/${g.total}`)
-        : icon('lock', 'ico lock'),
+      ...numeral('world-num', w.id, `Monde ${w.id} : `),
+      h(
+        'span.world-plaque',
+        {},
+        h('span.world-name', {}, w.name),
+        h('span.world-mech', {}, open ? w.mechanic : 'Termine le monde précédent'),
+        open ? h('span.world-stats', {}, `${cleared}/${rooms.length}`, ' · ', icon('gear', 'ico gold'), ` ${g.got}/${g.total}`) : null,
+      ),
+      open ? null : icon('lock', 'ico lock'),
     );
   });
   return h(
     'section.screen.worlds',
-    {},
+    { style: `--art:url(${assetUrl('titre.webp')})` },
     h('header.bar', {}, h('button.btn.icon', { 'aria-label': 'Retour', 'data-nav-back': true, onclick: () => (a.sound('back'), a.title()) }, icon('back')), h('h2', {}, "L'Horloge-Monde")),
     h('div.world-grid', {}, ...cards),
   );
@@ -126,7 +133,7 @@ function roomTile(save: SaveData, r: Room, a: MenuActions, current: boolean): HT
         a.play(r);
       },
     },
-    h('span.room-num', {}, r.hidden ? '★' : String(r.index + 1)),
+    ...(r.hidden ? [h('span.room-num', {}, '★')] : numeral('room-num', r.index + 1, `Salle ${r.index + 1} : `)),
     h('span.room-name', {}, open ? r.name.replace(/^Face cachée : /, '') : r.hidden ? 'Rapporte les 10 rouages' : '???'),
     h(
       'span.room-meta',
@@ -147,7 +154,7 @@ export function roomsScreen(save: SaveData, world: WorldId, a: MenuActions): HTM
   return h(
     'section.screen.rooms',
     { style: `--art:url(${assetUrl(`${w.art}.webp`)});--accent:${w.palette.accent}` },
-    h('header.bar', {}, h('button.btn.icon', { 'aria-label': 'Retour', 'data-nav-back': true, onclick: () => (a.sound('back'), a.worlds()) }, icon('back')), h('h2', {}, `${w.id}. ${w.name}`)),
+    h('header.bar', {}, h('button.btn.icon', { 'aria-label': 'Retour', 'data-nav-back': true, onclick: () => (a.sound('back'), a.worlds()) }, icon('back')), h('h2', {}, ...numeral('bar-num', w.id, `Monde ${w.id} : `), ` ${w.name}`)),
     h('p.world-intro', {}, w.intro),
     h('div.room-grid', {}, ...rooms.map((r) => roomTile(save, r, a, r.id === current))),
     h(

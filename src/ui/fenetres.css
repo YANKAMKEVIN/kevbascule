@@ -1,0 +1,59 @@
+/* Fenêtres : des plaques d'émail à double filet (pause, options, fin de salle, introduction d'un monde). */
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(18, 22, 28, 0.74); padding: 16px; animation: fade 0.2s ease-out; }
+.panel, .intro-card { background-color: var(--email); background-image: radial-gradient(ellipse at 28% 0%, rgba(255, 255, 255, 0.6), transparent 60%); color: var(--acier); border-radius: 3px; box-shadow: inset 0 0 0 1px var(--email-bleu), inset 0 0 0 5px var(--email), inset 0 0 0 6px var(--laiton-fonce), 0 0 0 3px var(--acier), 0 20px 50px rgba(0, 0, 0, 0.6); }
+.panel { width: min(420px, 100%); max-height: 100%; overflow-y: auto; padding: 22px 24px; display: flex; flex-direction: column; gap: 0.75rem; }
+.panel h2, .intro-card h2 { font: 400 1.75rem/1.15 var(--titre); letter-spacing: 0.04em; margin: 0; text-align: center; color: var(--email-bleu); }
+.sub { margin: -0.3rem 0 0.2rem; text-align: center; color: var(--gris-acier); font-size: 0.9rem; font-weight: 700; }
+/* Sur l'émail : l'action principale en bleu émail, les autres en émail ombré à filets bleus. */
+.panel .btn, .intro-card .btn { --fond: var(--email-ombre); --texte: var(--email-bleu); --filet: var(--email-bleu); }
+.panel .btn.primary, .intro-card .btn.primary, .panel .btn.small.on { --fond: var(--email-bleu); --texte: var(--email); --filet: var(--laiton); }
+.panel .btn.danger { --texte: var(--rouge-email); --filet: var(--rouge-email); }
+.stats { display: flex; flex-direction: column; }
+.stat { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 8px; align-items: center; padding: 6px 2px; border-bottom: 1px dotted rgba(31, 78, 121, 0.55); color: var(--acier); }
+.stat .ico { color: var(--email-bleu); }
+.stat > span:nth-child(2) { font-weight: 700; }
+/* Poinçons : les distinctions gagnées, frappées en bleu émail. */
+.badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.badge { padding: 4px 10px; border-radius: 2px; font: 400 0.9rem/1.2 var(--titre); letter-spacing: 0.05em; color: var(--email); background: var(--email-bleu); box-shadow: inset 0 0 0 2px var(--email-bleu), inset 0 0 0 3px var(--laiton); animation: pop 0.4s ease-out; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-weight: 700; border-bottom: 1px dotted rgba(31, 78, 121, 0.45); }
+.opt > span:first-child { flex: 1; min-width: 0; line-height: 1.2; }
+.opt input[type=range] { width: 55%; accent-color: var(--email-bleu); }
+.opt input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--email-bleu); }
+.seg { display: flex; gap: 4px; }
+.hint { font-size: 0.8rem; color: var(--gris-acier); margin: -0.3rem 0 0; }
+@keyframes pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.1); } 100% { transform: none; } }
+
+/* Introduction d'un monde, fin du jeu : la peinture en grand, la plaque d'émail posée en bas. */
+.intro, .ending { background: linear-gradient(180deg, rgba(18, 22, 28, 0.1), rgba(18, 22, 28, 0.7)), var(--art) center / cover; cursor: pointer; align-items: flex-end; }
+.intro-card { width: min(560px, 100%); max-height: 100%; overflow-y: auto; padding: 20px 24px 22px; text-align: center; display: flex; flex-direction: column; gap: 0.55rem; align-items: stretch; animation: rise 0.6s ease-out; border-top: 4px solid var(--accent, var(--email-bleu)); }
+.intro-card p { margin: 0; line-height: 1.4; }
+.intro-num { color: var(--gris-acier); text-transform: uppercase; letter-spacing: 0.24em; font-weight: 700; font-size: 0.85rem; }
+.intro-mech { color: var(--email-bleu); font-weight: 700; }
+.tap { align-self: center; margin-top: 0.3rem !important; padding: 0.55em 1.2em; background: var(--email-bleu); color: var(--email); font: 400 1rem/1.3 var(--titre); letter-spacing: 0.05em; animation: blink 1.6s infinite; }
+.tap .glyph { color: var(--email); background: rgba(243, 237, 220, 0.12); border-color: rgba(243, 237, 220, 0.6); }
+@keyframes blink { 50% { opacity: 0.85; } }
+
+/* Téléphone couché : pause et résultat tiennent sans défiler (boutons en deux colonnes, statistiques serrées) */
+@media (max-height: 430px) and (orientation: landscape) {
+  .overlay { padding-top: 8px; padding-bottom: 8px; }
+  .panel { width: min(560px, 100%); padding: 12px 18px; gap: 0.4rem; }
+  .panel h2 { font-size: 1.3rem; }
+  .panel h2::after { height: 5px; margin-top: 0.2em; }
+  .panel .menu:not(.row):has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+  .panel .menu:not(.row):has(> :nth-child(4)) > .btn.primary:first-child { grid-column: 1 / -1; }
+  .panel .menu .btn { padding: 0.4em 1em; min-height: 44px; }
+  .panel .menu:not(.row):not(:has(> :nth-child(3))) { flex-direction: row; }
+  .panel .menu:not(.row):not(:has(> :nth-child(3))) > .btn { flex: 1; }
+  .panel .hint { margin: 0; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .stat { padding: 3px 2px; }
+  .intro-card { padding: 12px 20px 14px; gap: 0.3rem; width: min(680px, 100%); }
+  .intro-card h2 { font-size: 1.35rem; }
+  .intro-card p { font-size: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overlay, .intro-card, .badge, .tap { animation: none; }
+}
+
+/* Appli Android : fonds un peu plus opaques (aucun flou nulle part). */
+.natif .overlay:not(.intro):not(.ending) { background: rgba(18, 22, 28, 0.8); }

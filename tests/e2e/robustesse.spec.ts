@@ -85,7 +85,7 @@ test('localStorage inaccessible (navigation privée stricte) : le jeu se lance e
     });
   });
   await page.goto('/');
-  await expect(page.getByTestId('jouer')).toHaveText('Jouer');
+  await expect(page.getByTestId('jouer')).toHaveText('Remonter');
   // Le joueur est prévenu que sa progression ne survivra pas à la page.
   await expect(page.getByTestId('alerte-sauvegarde')).toHaveClass(/on/);
   await expect(page.getByTestId('alerte-sauvegarde')).toContainText('Stockage indisponible');
@@ -127,7 +127,7 @@ test('sauvegarde corrompue ou venue du futur : partie neuve, sans planter ni eff
     localStorage.setItem('kevbascule.save', JSON.stringify({ sum: (h >>> 0).toString(16).padStart(8, '0'), data }));
   });
   await page.reload();
-  await expect(page.getByTestId('jouer')).toHaveText('Jouer');
+  await expect(page.getByTestId('jouer')).toHaveText('Remonter');
   await enterFirstRoom(page, false);
   const future = await page.evaluate(() => localStorage.getItem('kevbascule.save.future'));
   expect(future).toContain('99');
@@ -229,5 +229,5 @@ test('copie de secours chargée : le joueur est prévenu et retrouve sa progress
   await page.evaluate(() => localStorage.setItem('kevbascule.save', '{abîmée'));
   await page.reload();
   await expect(page.getByTestId('alerte-sauvegarde')).toContainText('copie de secours');
-  await expect(page.getByTestId('jouer')).toContainText('Continuer · 1-2');
+  await expect(page.getByTestId('jouer')).toContainText('Remonter · 1-2');
 });

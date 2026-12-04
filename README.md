@@ -16,12 +16,27 @@ Tic, un petit oiseau mécanique, gravit l'Horloge-Monde arrêtée pour la remett
 | Commandes | Flèches / ZQSD / WASD, Espace ou Z pour sauter, X ou Maj pour basculer, R pour recommencer, Échap pour la pause ; boutons tactiles ; manette |
 | Menus | Au doigt, à la souris, au clavier (flèches, Entrée, Échap) ou **à la manette** (croix ou stick pour choisir, A pour valider, B pour revenir, Start pour la pause) |
 | Indications | Le jeu montre les commandes du moyen utilisé en dernier : touches du clavier, boutons de manette dessinés (A, B, X, RB, Start) ou boutons à l'écran. Au clavier et à la manette, une légende en bas des menus rappelle comment choisir, valider et revenir ; la pause rappelle les commandes de jeu |
-| Premiers pas | Accueil à un seul gros bouton (« Jouer », puis « Continuer · 1-4 »…), sous le pouce ; « Les mondes » et « Options » en boutons discrets. Dans la toute première salle, une main fantôme montre ▶ (avancer) puis ⬆ (sauter), le reste de l'écran assombri ; elle ne revient plus ensuite |
+| Premiers pas | Accueil posé sur un cadran d'émail : l'heure I (« Remonter », puis « Remonter · 1-4 »…) est le seul gros bouton, sous le pouce ; « Les mondes » (II) et « Options » (III) sont deux cartouches plus petits. Dans la toute première salle, une main fantôme montre ▶ (avancer) puis ⬆ (sauter), le reste de l'écran assombri ; elle ne revient plus ensuite |
 | Fin de salle | Titre qui change d'une salle à l'autre, phrase qui nomme l'exploit (« Sans une chute, 2,03 s sous le chrono d'or. »), badges et temps qui arrivent en file, puis la prochaine récompense (Face cachée, monde, salle suivante) |
 | Couleurs | La couleur ne dit jamais rien seule : les blocs d'Ambre portent une barre en biais, ceux d'Azur un anneau, et la phase est écrite dans le bandeau |
 | Sauvegarde | Automatique. Si le navigateur la refuse (navigation privée, stockage plein), un message le dit, et un autre quand elle remarche |
 
 La maniabilité est celle d'un plateformer exigeant : saut à hauteur variable, temps de grâce au bord, saut mémorisé juste avant l'atterrissage, glissade et saut mural.
+
+## Identité : un cadran d'horloge en émail
+
+L'interface est fabriquée avec ce dont parle le jeu : une horloge. Rien n'est partagé avec les autres jeux du catalogue.
+
+| | |
+|---|---|
+| Matière | Émail blanc cassé, bleu émail, acier bleui ; le laiton ne sert qu'aux filets, à la lunette et à la couronne (`src/ui/styles.css` : `--email`, `--email-bleu`, `--acier`, `--laiton`) |
+| Lettrage | **Federo** pour les titres, les boutons et les heures (licence SIL OFL 1.1, paquet `@fontsource/federo`, embarquée en woff2 : `src/ui/police.css`) ; Nunito pour le texte courant |
+| Bouton | Une heure du cadran : cartouche d'émail aux coins échancrés, deux filets, chiffre romain dans un médaillon. Retour et pause : des poussoirs ronds en émail |
+| Verbe | « Remonter » (l'horloge) à la place de « Jouer » (`src/meta/menu.ts`) |
+| Mouvement | La trotteuse de la petite seconde avance par à-coups, une seconde à la fois ; coupée sous `prefers-reduced-motion` |
+| Menu | Une montre de gousset devant la peinture : le titre est sur le cadran, les entrées sont les heures I, II, III. **La couronne** (un vrai bouton, au doigt, à la souris, au clavier) fait tourner le disque des heures d'un cran et amène l'entrée suivante sous l'index ; au clavier et à la manette, le cadran suit le curseur (`src/ui/cadran.ts`) |
+| Écrans | Mondes : la peinture de chaque monde au-dessus de sa plaque d'émail, heure romaine en médaillon. Salles : des index d'émail numérotés I à X. Fenêtres (pause, options, fin de salle, introduction) : plaques d'émail à double filet, minuterie « chemin de fer » sous les titres, distinctions en poinçons |
+| HUD | Guichets pour le chrono et les chutes, réserve de phase à aiguille (Ambre / Azur, toujours écrit), poussoir de pause, boutons tactiles cerclés d'un filet de laiton |
 
 ## Jouer
 
@@ -38,8 +53,8 @@ Version en ligne : GitHub Pages (publiée automatiquement à chaque push sur `ma
 |---|---|
 | `npm run typecheck` | TypeScript strict (`noUncheckedIndexedAccess`, etc.) |
 | `npm run lint` | ESLint, fichiers limités à 400 lignes (pas de fichier-dieu) |
-| `npm test` | Vitest (242 tests) : physique et cas limites (coins, temps de grâce, saut mémorisé, Bascule refusée), premier geste guidé, titres et phrases de fin de salle, palette (contraste 4,5:1, Ambre et Azur distincts en protanopie, deutéranopie et tritanopie), sauvegarde (migrations, JSON corrompu, version future, stockage plein ou interdit), commandes tactiles multi-doigts et manette, navigation des menus (manette, clavier), alertes de sauvegarde, boucle à pas fixe, progression, solveur, et **les 88 salles rejouées avec et sans rouage d'or**, en simulation pure et dans la vraie boucle de jeu |
-| `npm run e2e` | Playwright : parcours joueur et parcours des écrans (Pixel 7 + ordinateur), **vrais appuis tactiles** (pouce qui glisse d'un bouton à l'autre, deux doigts), stockage interdit/plein/corrompu avec alerte visible, copie de secours, menus à la manette et au clavier, touches tenues (Espace tenu sur l'introduction, Échap tenu), indications de commandes qui suivent le moyen utilisé, réglages appliqués en cours de salle, pause onglet caché, **hors ligne dès la première visite** (8 décors), cibles d'au moins 44 px et fenêtres entières sur petit téléphone (iPhone SE debout et couché, Pixel 7 couché), **grille du top 10 mobile** (`grille.spec.ts` : bouton principal d'au moins 240 × 52 px centré entre 72 et 79 % de la hauteur, deux touchers au plus avant de jouer, premier geste en moins de 10 s, main fantôme visible puis disparue, contrastes, cibles de 44 px, fin de salle en file) et **campagne complète des 88 salles dans le vrai jeu**. Port réglable : `PW_PORT=5731 npm run e2e`. Aucune relance automatique ; `PW_CPU_LENT=4 npm run e2e` rejoue tout avec un processeur 4× plus lent |
+| `npm test` | Vitest (258 tests) : chiffres romains, verbe et entrées du cadran, rotation du disque des heures, police embarquée, mouvements limités à transform/opacity, physique et cas limites (coins, temps de grâce, saut mémorisé, Bascule refusée), premier geste guidé, titres et phrases de fin de salle, palette de l'émail (contraste 4,5:1 sur l'émail, le bleu émail et l'acier bleui ; Ambre et Azur distincts en protanopie, deutéranopie et tritanopie), sauvegarde (migrations, JSON corrompu, version future, stockage plein ou interdit), commandes tactiles multi-doigts et manette, navigation des menus (manette, clavier), alertes de sauvegarde, boucle à pas fixe, progression, solveur, et **les 88 salles rejouées avec et sans rouage d'or**, en simulation pure et dans la vraie boucle de jeu |
+| `npm run e2e` | Playwright : parcours joueur et parcours des écrans (Pixel 7 + ordinateur), **vrais appuis tactiles** (pouce qui glisse d'un bouton à l'autre, deux doigts), stockage interdit/plein/corrompu avec alerte visible, copie de secours, menus à la manette et au clavier, touches tenues (Espace tenu sur l'introduction, Échap tenu), indications de commandes qui suivent le moyen utilisé, réglages appliqués en cours de salle, pause onglet caché, **hors ligne dès la première visite** (8 décors), cibles d'au moins 44 px et fenêtres entières sur petit téléphone (iPhone SE debout et couché, Pixel 7 couché), **cadran** (`cadran.spec.ts` : verbe « Remonter », heures romaines, couronne de 48 px qui tourne le disque d'un cran, au doigt et au clavier, trotteuse arrêtée en mouvement réduit, montre entière sur téléphone couché, guichets du HUD), **grille du top 10 mobile** (`grille.spec.ts` : bouton principal d'au moins 240 × 52 px centré entre 72 et 79 % de la hauteur, deux touchers au plus avant de jouer, premier geste en moins de 10 s, main fantôme visible puis disparue, contrastes, cibles de 44 px, fin de salle en file) et **campagne complète des 88 salles dans le vrai jeu**. Port réglable : `PW_PORT=5731 npm run e2e`. Aucune relance automatique ; `PW_CPU_LENT=4 npm run e2e` rejoue tout avec un processeur 4× plus lent |
 | `npm run verify` | Tout sauf l'e2e |
 
 La CI GitHub Actions bloque sur le typage, le lint, les tests, le build et les tests de bout en bout (dont une passe sur processeur ralenti ×4). Les tests de bout en bout attendent des états, jamais des durées : un test qui ne passerait qu'au second essai est un défaut à corriger, pas à relancer.
@@ -101,7 +116,9 @@ src/
   render/    Canvas 2D : décor peint par monde, tuiles pré-rendues, sprite de Tic, particules, ondes de bascule
   audio/     musique générative (un thème par monde) et sons synthétisés en WebAudio
   input/     clavier, tactile, manette, lecture scriptée (démonstration et tests)
-  ui/        écrans et HUD en DOM
+  meta/menu  verbe du jeu (« Remonter ») et entrées de l'accueil
+  ui/        écrans et HUD en DOM : cadran.ts (montre, couronne, disque des heures), romain.ts, une feuille par composant
+             (police, styles, cadran, ecrans, fenetres, hud, grille)
   game/      application et session de jeu
 ```
 

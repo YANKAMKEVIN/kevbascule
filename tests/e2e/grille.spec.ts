@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { dbg, screen } from './types';
 
 /**
- * Grille tirée du top 10 mobile, sur téléphone debout : un seul gros bouton sous le pouce, deux touchers
+ * Grille tirée du top 10 mobile, sur téléphone debout : un seul gros bouton (l'heure I du cadran) sous le pouce, deux touchers
  * au plus avant de jouer, premier geste guidé par une main fantôme (moins de 10 s), cibles de 44 px,
  * textes lisibles, fin de salle qui arrive en file et annonce la suite en dernier.
  */
@@ -58,8 +58,17 @@ test('grille : accueil à un bouton, premier geste guidé en moins de 10 s, fin 
   expect(at).toBeLessThanOrEqual(0.79);
   await expect(page.locator('.title .btn.primary')).toHaveCount(1);
   await expect(page.locator('.title .btn.quiet')).toHaveCount(2);
-  const goStyle = await page.getByTestId('jouer').evaluate((e) => [getComputedStyle(e).color, '#ffb547']);
-  expect(contrast(rgb(goStyle[0]!), [255, 181, 71])).toBeGreaterThanOrEqual(4.5);
+  // Texte du bouton principal lisible sur son émail (--fond, la couleur du cartouche).
+  const goStyle = await page.getByTestId('jouer').evaluate((e) => {
+    const probe = document.createElement('i');
+    probe.style.color = getComputedStyle(e).getPropertyValue('--fond');
+    e.append(probe);
+    const fond = getComputedStyle(probe).color;
+    probe.remove();
+    return [getComputedStyle(e).color, fond];
+  });
+  expect(rgb(goStyle[1]!)).toEqual([243, 237, 220]);
+  expect(contrast(rgb(goStyle[0]!), rgb(goStyle[1]!))).toBeGreaterThanOrEqual(4.5);
 
   // Avant de jouer : deux touchers au plus (Jouer, puis l'introduction du monde), sans mur de texte.
   let taps = 0;
@@ -138,10 +147,12 @@ test('grille : accueil à un bouton, premier geste guidé en moins de 10 s, fin 
   expect(delays.every((d, i) => i === 0 || d >= delays[i - 1]!)).toBe(true);
   expect(Math.max(...delays)).toBeGreaterThanOrEqual(0.9);
   expect(order.at(-1)?.[0]).toBe('recompense');
+  const plaque = rgb(await page.locator('.panel').evaluate((e) => getComputedStyle(e).backgroundColor));
+  expect(plaque).toEqual([243, 237, 220]);
   for (const id of ['titre-fin', 'exploit', 'recompense']) {
     const [fg, op] = await page.getByTestId(id).evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).opacity]);
     expect(Number(op), `${id} entièrement apparu`).toBe(1);
-    expect(contrast(rgb(fg!), [37, 44, 85]), `${id} lisible`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(rgb(fg!), plaque), `${id} lisible`).toBeGreaterThanOrEqual(4.5);
   }
   // Un toucher pour enchaîner ; « Rejouer » (pas « Revanche ») : on vient de gagner.
   await expect(page.getByTestId('rejouer')).toHaveText('Rejouer');

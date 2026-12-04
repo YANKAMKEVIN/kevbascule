@@ -1,196 +1,93 @@
+/* Bascule : cadran d'horloge en émail. Bleu émail, émail blanc cassé, acier bleui ; le laiton ne sert qu'aux filets. */
 :root {
-  --ink: #10142a;
-  --ink-2: #191f3d;
-  --cream: #f6ead2;
+  --email-bleu: #1f4e79;
+  --laiton: #c9a227;
+  --email: #f3eddc;
+  --acier: #12161c;
+  --acier-2: #1b222c;
+  --email-ombre: #e4dcc6;
+  --laiton-fonce: #7a5e0c;
+  --gris-acier: #47525e;
+  --gris-clair: #b4bcc6;
+  --rouge-email: #8e2a1e;
   --amber: #ffb547;
   --azure: #4cc9f0;
-  --brass: #d9a441;
-  --copper: #d9733b;
-  --muted: #a9a3b8;
-  --serif: 'Fraunces', Georgia, serif;
+  --titre: 'Federo', 'Trebuchet MS', 'Gill Sans', sans-serif;
   --sans: 'Nunito', system-ui, sans-serif;
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--ink); color: var(--cream); font-family: var(--sans); overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+html, body { margin: 0; height: 100%; background: var(--acier); color: var(--email); font-family: var(--sans); overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; }
 #app { position: fixed; inset: 0; }
 canvas.game { position: absolute; inset: 0; display: block; }
 .ui { position: absolute; inset: 0; pointer-events: none; }
 .ui > * { pointer-events: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ico { display: inline-flex; width: 1.05em; height: 1.05em; vertical-align: -0.16em; }
 .ico svg { width: 100%; height: 100%; }
-.ico.gold { color: #ffd56b; filter: drop-shadow(0 0 4px rgba(255, 200, 90, 0.6)); }
-.ico.dim { color: rgba(246, 234, 210, 0.28); }
+.ico.gold { color: var(--laiton); }
+.ico.dim { color: rgba(243, 237, 220, 0.3); }
 
-/* Boutons */
-.btn { font: 700 1rem var(--sans); color: var(--cream); background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)), var(--ink-2); border: 1px solid rgba(217, 164, 65, 0.45); border-radius: 14px; padding: 0.8em 1.4em; cursor: pointer; letter-spacing: 0.02em; box-shadow: 0 6px 18px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08); transition: transform 0.12s, border-color 0.12s, background 0.12s; display: inline-flex; gap: 0.4em; align-items: center; justify-content: center; }
-.btn:hover { border-color: var(--amber); transform: translateY(-1px); }
+/* Boutons : cartouches d'émail aux coins échancrés, deux filets fins en haut et en bas (pas de bouton doré, pas de liseré). */
+.btn, .room-tile {
+  --coin: 9px;
+  background:
+    radial-gradient(circle at 0 0, transparent var(--coin), var(--fond) calc(var(--coin) + 0.7px)) top left / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, transparent var(--coin), var(--fond) calc(var(--coin) + 0.7px)) top right / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, transparent var(--coin), var(--fond) calc(var(--coin) + 0.7px)) bottom left / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, transparent var(--coin), var(--fond) calc(var(--coin) + 0.7px)) bottom right / 51% 51% no-repeat;
+  border: 0; border-radius: 0;
+}
+.btn { --fond: var(--email-bleu); --texte: var(--email); --filet: var(--laiton); position: relative; font: 400 1.05rem/1.15 var(--titre); letter-spacing: 0.05em; color: var(--texte); min-height: 48px; padding: 0.75em 1.5em; cursor: pointer; display: inline-flex; gap: 0.45em; align-items: center; justify-content: center; transition: transform 0.12s; }
+.btn::before { content: ''; position: absolute; inset: 5px calc(var(--coin) + 6px); border: solid var(--filet); border-width: 1px 0; pointer-events: none; }
+.btn:hover { transform: translateY(-1px); }
 .btn:active { transform: translateY(1px) scale(0.98); }
-.btn.primary { color: #2a1606; background: linear-gradient(180deg, #ffd27a, #ffb547 55%, #d98a2b); border-color: #ffe3a6; }
-.btn.big { font-size: 1.2rem; padding: 0.95em 2em; }
-.btn.small { padding: 0.45em 0.8em; font-size: 0.9rem; }
-.btn.small.on { background: linear-gradient(90deg, var(--amber), var(--azure)); color: var(--ink); }
-.btn.icon { padding: 0.55em; border-radius: 12px; width: 2.6em; height: 2.6em; }
-.btn.icon .ico { width: 1.3em; height: 1.3em; }
-.btn.danger { border-color: rgba(255,107,107,0.5); color: #ffb4b4; }
-.menu { display: flex; flex-direction: column; gap: 0.7rem; align-items: stretch; }
-.menu.row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.btn.primary { --fond: var(--email); --texte: var(--email-bleu); }
+.btn.big { font-size: 1.3rem; padding: 0.8em 1.8em; }
+.btn.small { --coin: 6px; white-space: nowrap; padding: 0.45em 0.5em; font-size: 0.95rem; min-width: 52px; min-height: 44px; }
+.btn.danger { --texte: var(--rouge-email); --filet: var(--rouge-email); }
+/* Poussoir : petit disque d'émail cerclé d'un filet (retour, pause). */
+.btn.icon { background: var(--email); color: var(--email-bleu); border-radius: 50%; width: 48px; height: 48px; min-height: 0; padding: 0; flex: none; box-shadow: inset 0 0 0 3px var(--email), inset 0 0 0 4px var(--email-bleu), 0 0 0 2px var(--acier); }
+.btn.icon::before { content: none; }
+.btn.icon .ico { width: 1.35em; height: 1.35em; }
+.menu { display: flex; flex-direction: column; gap: 0.6rem; align-items: stretch; }
+.menu.row { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.menu.row .btn { padding-left: 1.15em; padding-right: 1.15em; }
 
-/* Écran titre */
-.screen { position: absolute; inset: 0; overflow-y: auto; padding: max(18px, env(safe-area-inset-top)) calc(18px + var(--safe-r)) calc(18px + var(--safe-b)) calc(18px + var(--safe-l)); }
-.title { background: var(--art) center / cover no-repeat, var(--ink); display: flex; align-items: center; }
-.title-glow { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,12,28,0.9) 0%, rgba(10,12,28,0.55) 38%, rgba(10,12,28,0) 65%); }
-.title-panel { position: relative; margin-left: clamp(10px, 6vw, 90px); max-width: 420px; display: flex; flex-direction: column; gap: 1.1rem; animation: rise 0.8s ease-out; }
-.logo { font: 800 clamp(3.2rem, 9vw, 6rem) / 0.9 var(--serif); margin: 0; letter-spacing: -0.02em; text-shadow: 0 6px 30px rgba(0,0,0,0.5); }
-.logo-a { background: linear-gradient(180deg, #ffe3a6, var(--amber) 60%, var(--copper)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.logo-b { background: linear-gradient(180deg, #c9f3ff, var(--azure) 60%, #2a7fb8); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.tagline { margin: -0.4rem 0 0.4rem; font: 600 1.05rem var(--serif); color: #f1dcb0; font-style: italic; opacity: 0.9; }
-.totals { font-size: 0.9rem; color: var(--muted); margin: 0; }
-.credit { position: absolute; right: 18px; bottom: 12px; margin: 0; font-size: 0.75rem; }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* Minuterie « chemin de fer » : deux filets et des traits de minute, sous les titres. */
+.bar h2::after, .panel h2::after, .intro-card h2::after { content: ''; display: block; height: 7px; margin-top: 0.35em; border: solid currentColor; border-width: 1px 0; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 7px); opacity: 0.75; }
 
-/* Mondes */
-.worlds, .rooms { background: radial-gradient(ellipse at top, #252c55, var(--ink) 70%); }
-.rooms { background: linear-gradient(180deg, rgba(16,20,42,0.55), rgba(16,20,42,0.92) 60%), var(--art) center / cover, var(--ink); }
-.bar { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.9rem; }
-.bar h2 { font: 800 clamp(1.3rem, 3.4vw, 2rem) var(--serif); margin: 0; }
-.world-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-.world-card { position: relative; min-height: 128px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12); background: linear-gradient(180deg, rgba(10,12,28,0.05), rgba(10,12,28,0.88) 72%), var(--art) center / cover; color: var(--cream); text-align: left; padding: 12px 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; cursor: pointer; overflow: hidden; box-shadow: 0 10px 24px rgba(0,0,0,0.35); transition: transform 0.15s, border-color 0.15s; font-family: var(--sans); }
-.world-card:hover { transform: translateY(-2px); border-color: var(--accent); }
-.world-card.locked { filter: grayscale(0.85) brightness(0.55); cursor: default; }
-.world-num { position: absolute; top: 8px; left: 12px; font: 800 1.6rem var(--serif); color: var(--accent); text-shadow: 0 2px 10px rgba(0,0,0,0.7); }
-.world-name { font: 800 1.05rem var(--serif); }
-.world-mech { font-size: 0.82rem; color: #d7cfe3; }
-.world-stats { font-size: 0.82rem; color: var(--cream); margin-top: 3px; }
-.world-card .lock { position: absolute; top: 10px; right: 12px; width: 1.4em; height: 1.4em; }
+/* Guichet : petite fenêtre découpée dans le cadran, chiffres sombres sur émail (chrono, chutes, statistiques). */
+.guichet { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.12em 0.5em; background: #fbf8ee; color: var(--acier); border: 1px solid var(--laiton-fonce); border-radius: 2px; box-shadow: inset 0 2px 3px rgba(18, 22, 28, 0.35); font: 700 0.9rem/1.3 var(--sans); font-variant-numeric: tabular-nums; }
 
-/* Salles */
-.world-intro { max-width: 640px; color: #e8dcc4; font-style: italic; margin: -0.3rem 0 1rem; font-family: var(--serif); }
-.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-width: 980px; }
-.room-tile { position: relative; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); background: rgba(16,20,42,0.82); color: var(--cream); padding: 10px 12px; min-height: 86px; text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font-family: var(--sans); backdrop-filter: blur(4px); transition: transform 0.12s, border-color 0.12s; }
-.room-tile:hover { transform: translateY(-2px); border-color: var(--accent); }
-.room-tile.done { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
-.room-tile.locked { opacity: 0.45; cursor: default; }
-.room-tile.hidden-room { background: linear-gradient(135deg, rgba(255,181,71,0.18), rgba(76,201,240,0.18)), rgba(16,20,42,0.9); }
-.room-num { font: 800 1.4rem var(--serif); color: var(--accent); }
-.room-name { font-size: 0.86rem; line-height: 1.2; }
-.room-meta { display: flex; gap: 6px; align-items: center; font-size: 0.78rem; color: var(--muted); margin-top: auto; }
-.world-foot { color: var(--muted); font-size: 0.85rem; margin-top: 1rem; }
-
-/* Fenêtres */
-.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8,10,22,0.6); backdrop-filter: blur(3px); padding: 16px; animation: fade 0.2s ease-out; }
-.panel { width: min(420px, 100%); max-height: 100%; overflow-y: auto; background: linear-gradient(180deg, rgba(37,44,85,0.96), rgba(16,20,42,0.98)); border: 1px solid rgba(217,164,65,0.5); border-radius: 20px; padding: 20px 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 0.75rem; }
-.panel h2 { font: 800 1.6rem var(--serif); margin: 0; text-align: center; }
-.sub { margin: -0.4rem 0 0.2rem; text-align: center; color: var(--muted); font-size: 0.9rem; }
-.stats { display: flex; flex-direction: column; gap: 6px; }
-.stat { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 8px; align-items: center; padding: 8px 12px; background: rgba(255,255,255,0.04); border-radius: 10px; }
-.stat b { font-variant-numeric: tabular-nums; }
-.badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.badge { padding: 4px 10px; border-radius: 99px; font-size: 0.82rem; font-weight: 700; color: var(--ink); background: linear-gradient(90deg, var(--amber), #ffd27a); animation: pop 0.4s ease-out; }
-.opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.opt input[type=range] { width: 55%; accent-color: var(--amber); }
-.opt input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--amber); }
-.seg { display: flex; gap: 4px; }
-.hint { font-size: 0.78rem; color: var(--muted); margin: -0.3rem 0 0; }
-@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.1); } 100% { transform: none; } }
-
-.intro, .ending { background: linear-gradient(180deg, rgba(8,10,22,0.3), rgba(8,10,22,0.85)), var(--art) center / cover; cursor: pointer; }
-.intro-card { max-width: 560px; text-align: center; display: flex; flex-direction: column; gap: 0.6rem; align-items: center; animation: rise 0.6s ease-out; text-shadow: 0 2px 16px rgba(0,0,0,0.8); }
-.intro-card h2 { font: 800 clamp(1.8rem, 5vw, 2.8rem) var(--serif); margin: 0; }
-.intro-num { margin: 0; color: var(--accent, var(--amber)); text-transform: uppercase; letter-spacing: 0.2em; font-weight: 700; font-size: 0.85rem; }
-.intro-mech { color: var(--accent, var(--amber)); font-weight: 700; }
-.tap { color: var(--cream); font-size: 0.9rem; font-weight: 700; animation: blink 1.6s infinite; }
-@keyframes blink { 50% { opacity: 0.72; } }
-
-/* HUD */
-.hud { position: absolute; inset: 0; pointer-events: none; display: none; }
-.hud.on { display: block; }
-.hud-bar { position: absolute; left: var(--room-x); top: calc(var(--room-y) + 6px); width: var(--room-w); display: flex; justify-content: space-between; align-items: center; padding: 0 8px; gap: 8px; }
-.portrait .hud-bar { top: max(8px, env(safe-area-inset-top)); }
-.hud-title { font: 700 0.95rem var(--serif); text-shadow: 0 2px 8px rgba(0,0,0,0.9); opacity: 0; }
-.hud-title.fade { animation: titlefade 3.2s ease-out forwards; }
-@keyframes titlefade { 0% { opacity: 0; transform: translateY(-4px); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
-.hud-right { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,0.9); font-size: 0.9rem; }
-.hud-pause { pointer-events: auto; width: 2.2em; height: 2.2em; background: rgba(16,20,42,0.6); }
-.hud-phase { font-size: 0.75rem; padding: 2px 8px; border-radius: 99px; color: var(--ink); }
-.hud-phase.amber { background: var(--amber); }
-.hud-phase.azure { background: var(--azure); }
-.controls { position: absolute; inset: 0; pointer-events: none; }
-.pads-left, .pads-right { position: absolute; bottom: calc(14px + var(--safe-b)); display: flex; gap: 10px; align-items: flex-end; pointer-events: none; }
-.pads-left { left: calc(12px + var(--safe-l)); }
-.pads-right { right: calc(12px + var(--safe-r)); }
-.pad { pointer-events: auto; width: 74px; height: 74px; border-radius: 50%; border: 1px solid rgba(246,234,210,0.35); background: rgba(16,20,42,0.42); color: var(--cream); display: flex; align-items: center; justify-content: center; touch-action: none; backdrop-filter: blur(2px); }
-.pad .ico { width: 34px; height: 34px; }
-.pad.down { background: rgba(255,181,71,0.45); transform: scale(0.94); }
-.pad-jump { width: 88px; height: 88px; }
-.pad-swap { width: 66px; height: 66px; margin-bottom: 40px; }
-.pad-swap .ico { width: 40px; height: 40px; }
-.pad-down { width: 54px; height: 54px; }
-.pad-down .ico { width: 26px; height: 26px; }
-.portrait .pads-left, .portrait .pads-right { bottom: calc(28px + var(--safe-b)); }
-.portrait .pad { width: 84px; height: 84px; }
-.portrait .pad-jump { width: 96px; height: 96px; }
-
-@media (max-height: 430px) {
-  .title-panel { gap: 0.6rem; }
-  .logo { font-size: 3rem; }
-  .btn.big { padding: 0.7em 1.6em; }
-  .world-card { min-height: 100px; }
-  .pad { width: 64px; height: 64px; }
-  .pad-jump { width: 76px; height: 76px; }
-  .pad-swap { width: 58px; height: 58px; margin-bottom: 30px; }
+/* Curseur clavier / manette : anneau d'acier puis de laiton, visible sur l'émail comme sur la nuit. */
+.btn:focus-visible, .couronne:focus-visible, .world-card:focus-visible, .room-tile:focus-visible, .pad:focus-visible, .overlay.intro:focus-visible, input:focus-visible {
+  outline: 3px solid var(--laiton); outline-offset: 3px; box-shadow: 0 0 0 3px var(--acier);
 }
+.overlay.intro:focus-visible { outline-offset: -8px; box-shadow: none; }
 
-/* Au doigt : toute cible fait au moins 44 px (bouton pause, Retour, vitesse du mode Aide), même sur un petit écran */
-@media (pointer: coarse) {
-  .btn.icon, .hud-pause { min-width: 44px; min-height: 44px; }
-  .btn.small { min-width: 52px; min-height: 44px; }
-  label.opt { min-height: 44px; }
-}
-
-/* Téléphone couché : pause et résultat tiennent sans défiler (boutons en deux colonnes, statistiques serrées) */
-@media (max-height: 430px) and (orientation: landscape) {
-  .overlay { padding-top: 8px; padding-bottom: 8px; }
-  .panel { width: min(560px, 100%); padding: 12px 18px; gap: 0.5rem; }
-  .panel h2 { font-size: 1.3rem; }
-  .panel .menu:not(.row):has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-  .panel .menu:not(.row):has(> :nth-child(4)) > .btn.primary:first-child { grid-column: 1 / -1; }
-  .panel .menu .btn { padding: 0.55em 1em; min-height: 44px; }
-  .panel .menu:not(.row):not(:has(> :nth-child(3))) { flex-direction: row; }
-  .panel .menu:not(.row):not(:has(> :nth-child(3))) > .btn { flex: 1; }
-  .panel .hint { margin: 0; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .stat { padding: 6px 10px; }
-}
-
-/* Curseur clavier / manette : bien visible sur tous les fonds */
-.btn:focus-visible, .world-card:focus-visible, .room-tile:focus-visible, .pad:focus-visible, .overlay.intro:focus-visible, input:focus-visible {
-  outline: 3px solid var(--azure); outline-offset: 3px; box-shadow: 0 0 0 6px rgba(76, 201, 240, 0.25), 0 6px 18px rgba(0,0,0,0.35);
-}
-.overlay.intro:focus-visible { outline-offset: -8px; }
-
-/* Message sur l'état de la sauvegarde */
-.toast { position: absolute; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -20px); max-width: min(92vw, 520px); padding: 0.75em 1.1em; border-radius: 14px; background: rgba(25, 31, 61, 0.96); border: 1px solid var(--copper); color: var(--cream); font: 700 0.95rem/1.35 var(--sans); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 20; }
+/* Message sur l'état de la sauvegarde : bande d'acier bleui entre deux filets. */
+.toast { position: absolute; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -20px); max-width: min(92vw, 520px); padding: 0.75em 1.1em; background: var(--acier); border: solid var(--laiton); border-width: 1px 0; color: var(--email); font: 700 0.95rem/1.35 var(--sans); text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 20; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 .toast[data-kind='retablie'] { border-color: var(--azure); }
-@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .toast, .btn { transition: none; } }
 
 /* Indications selon le moyen de jeu (data-device sur #app : clavier, manette ou tactile) */
 .by-device > span { display: none; }
 [data-device='tactile'] .for-touch, [data-device='clavier'] .for-key, [data-device='manette'] .for-pad { display: inline; }
-.glyph { display: inline-flex; align-items: center; justify-content: center; min-width: 1.55em; height: 1.55em; padding: 0 0.35em; margin: 0 0.12em; border-radius: 0.4em; font: 800 0.78em/1 var(--sans); color: var(--cream); background: rgba(246,234,210,0.1); border: 1px solid rgba(246,234,210,0.45); border-bottom-width: 2px; vertical-align: 0.05em; white-space: nowrap; }
-.glyph.g-a, .glyph.g-b, .glyph.g-x, .glyph.g-y { width: 1.55em; padding: 0; border-radius: 50%; border-width: 2px; color: var(--ink); }
-.glyph.g-a { background: #6fd47a; border-color: #b9f0bf; }
-.glyph.g-b { background: #ef6b5f; border-color: #ffc0b9; }
-.glyph.g-x { background: #5b9cf5; border-color: #bcd6ff; }
-.glyph.g-y { background: #f2cc4d; border-color: #fff0b0; }
+.glyph { display: inline-flex; align-items: center; justify-content: center; min-width: 1.55em; height: 1.55em; padding: 0 0.35em; margin: 0 0.12em; border-radius: 3px; font: 800 0.78em/1 var(--sans); color: var(--email); background: rgba(243, 237, 220, 0.1); border: 1px solid rgba(243, 237, 220, 0.5); border-bottom-width: 2px; vertical-align: 0.05em; white-space: nowrap; }
+.panel .glyph, .intro-card .glyph { color: var(--acier); background: rgba(18, 22, 28, 0.06); border-color: rgba(18, 22, 28, 0.55); }
+#app .glyph.g-a, #app .glyph.g-b, #app .glyph.g-x, #app .glyph.g-y { width: 1.55em; padding: 0; border-radius: 50%; border-width: 2px; color: var(--acier); }
+#app .glyph.g-a { background: #6fd47a; border-color: #b9f0bf; }
+#app .glyph.g-b { background: #ef6b5f; border-color: #ffc0b9; }
+#app .glyph.g-x { background: #5b9cf5; border-color: #bcd6ff; }
+#app .glyph.g-y { background: #f2cc4d; border-color: #fff0b0; }
 .glyph.g-pill { border-radius: 99px; padding: 0 0.55em; }
 .recap { text-align: center; line-height: 1.9; margin: 0.1rem 0 0; }
 .controls-hint { line-height: 1.9; }
-.legend { position: absolute; left: 50%; bottom: calc(10px + var(--safe-b)); transform: translateX(-50%); display: none; gap: 1.1em; align-items: center; padding: 0.4em 1em; border-radius: 99px; background: rgba(16,20,42,0.82); border: 1px solid rgba(217,164,65,0.35); font: 700 0.85rem var(--sans); color: var(--cream); white-space: nowrap; pointer-events: none; z-index: 10; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+.legend { position: absolute; left: 50%; bottom: calc(10px + var(--safe-b)); transform: translateX(-50%); display: none; gap: 1.1em; align-items: center; padding: 0.45em 1.1em; background: var(--acier); border: solid var(--laiton); border-width: 1px 0; font: 700 0.85rem var(--sans); color: var(--email); white-space: nowrap; pointer-events: none; z-index: 10; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
 .legend-item { display: inline-flex; align-items: center; gap: 0.15em; }
 [data-device='clavier'] .legend.on, [data-device='manette'] .legend.on { display: flex; }
 /* La légende ne doit jamais cacher le bas d'un écran qui défile. */
@@ -199,7 +96,5 @@ canvas.game { position: absolute; inset: 0; display: block; }
 @media (max-width: 520px) { .legend { gap: 0.7em; font-size: 0.75rem; } }
 [data-device='clavier'] .overlay, [data-device='manette'] .overlay { padding-bottom: calc(58px + var(--safe-b)); }
 
-/* Appli Android : pas de flou derrière les tuiles, fenêtres et boutons tactiles (coûteux sur téléphone) ; fonds un peu plus opaques à la place. */
-.natif .room-tile, .natif .overlay, .natif .pad { backdrop-filter: none; -webkit-backdrop-filter: none; }
-.natif .overlay { background: rgba(8,10,22,0.72); }
-.natif .pad { background: rgba(16,20,42,0.55); }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
